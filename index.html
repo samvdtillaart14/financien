@@ -347,6 +347,67 @@
   .fd-sheet-body { gap: var(--cds-gap-sm); }
   .fd-sheet-acties .fd-btn { width: 100%; min-height: 44px; }
 }
+/* ================= Passen (wallet) ================= */
+.pas-wrap { display: flex; flex-direction: column; align-items: center; gap: var(--cds-gap-lg); }
+.pas-kop { width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 28px; }
+.pas-kop h2 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+.pas-terug { font: inherit; font-size: var(--cds-font-size-caption); background: none; border: 0; color: var(--color-fg-muted); cursor: pointer; padding: 4px 0; display: inline-flex; align-items: center; gap: 4px; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.pas-open .pas-terug { opacity: 1; pointer-events: auto; }
+.pas-terug:hover { color: var(--color-fg); }
+.pas-terug:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.pas-stapel { position: relative; width: 100%; max-width: 440px; transition: height .6s cubic-bezier(.2, .8, .2, 1); perspective: 1400px; }
+.pas { all: unset; box-sizing: border-box; position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1.586; cursor: pointer; border-radius: 18px; transform-origin: 50% 0;
+  transform: translate3d(0, var(--y, 0px), 0) scale(var(--s, 1)); transition: transform .7s cubic-bezier(.2, .9, .25, 1.08), opacity .5s, filter .5s; z-index: var(--z, 1); }
+.pas:focus-visible { outline: 3px solid var(--color-fg); outline-offset: 3px; }
+.pas-in { display: block; position: relative; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out, box-shadow .4s;
+  box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 8px 24px -8px rgba(0,0,0,.35); }
+.pas:hover .pas-in { box-shadow: 0 2px 4px rgba(0,0,0,.2), 0 18px 40px -12px rgba(0,0,0,.45); }
+.pas-onder { --s: .94; filter: brightness(.92); }
+.pas-glans { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.38) 45%, transparent 60%); background-size: 250% 100%; background-position: 160% 0; mix-blend-mode: soft-light; }
+.pas:hover .pas-glans, .pas-glans.pas-flits { animation: pasGlans 1.1s ease-out; }
+@keyframes pasGlans { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+.pas-intro { animation: pasIn .9s cubic-bezier(.2, .9, .25, 1.1) both; animation-delay: calc(var(--i) * 120ms); }
+@keyframes pasIn { from { opacity: 0; transform: translate3d(0, calc(var(--y, 0px) + 80px), 0) rotateX(28deg) scale(.9); } }
+.pas svg.pas-lijn { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
+.pas-nr { position: absolute; left: 7%; bottom: 8.5%; font-size: clamp(15px, 4.6vw, 20px); letter-spacing: .06em; font-variant-numeric: tabular-nums; font-family: -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
+.pas-nr i { font-style: normal; letter-spacing: .28em; margin-right: .5em; }
+.pas-mc { position: absolute; right: 6.5%; bottom: 8%; width: 23%; aspect-ratio: 1.62; }
+.pas-mc::before, .pas-mc::after { content: ""; position: absolute; top: 0; width: 61.7%; height: 100%; border-radius: 50%; }
+.pas-mc::before { left: 0; background: #eb001b; }
+.pas-mc::after { right: 0; background: #f79e1b; opacity: .82; }
+.pas-rabo { position: absolute; right: 7%; top: 8%; display: grid; grid-template-columns: auto auto; column-gap: 8px; align-items: center; justify-items: end; font-family: "Segoe UI", system-ui, sans-serif; }
+.pas-rabo b { font-size: clamp(19px, 6.2vw, 27px); font-style: italic; font-weight: 700; letter-spacing: -.02em; color: #0e1a9c; line-height: 1; }
+.pas-rabo em { grid-column: 1; font-size: clamp(13px, 3.8vw, 17px); font-weight: 400; line-height: 1.5; }
+.pas-rabo .pas-emb { grid-row: 1 / span 2; grid-column: 2; width: clamp(26px, 7.5vw, 34px); }
+.pas-credit .pas-in { background: linear-gradient(160deg, #f1e2b0 0%, #e9d295 45%, #dfc078 100%); }
+.pas-credit .pas-in::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 3.3%; background: linear-gradient(90deg, #cfab5f, #c49d52); }
+.pas-credit .pas-rabo em { color: #b39652; }
+.pas-credit .pas-nr { color: #fffbea; text-shadow: 0 1px 1px rgba(120, 90, 30, .35); }
+.pas-t212 .pas-in { background: #161b1d; box-shadow: inset 0 0 0 1.5px #3b4245, 0 1px 2px rgba(0,0,0,.18), 0 8px 24px -8px rgba(0,0,0,.35); }
+.pas-t212 .pas-logo { position: absolute; left: 6.5%; top: 9%; color: #fff; font: 800 clamp(20px, 6.4vw, 30px)/1 "Segoe UI", system-ui, sans-serif; letter-spacing: -.01em; }
+.pas-t212 .pas-logo span { color: #2ab3ee; font-size: .8em; vertical-align: .32em; margin: 0 -.02em; }
+.pas-t212 .pas-nr { color: #f4f4f4; }
+.pas-debit .pas-in { background: #efefef; }
+.pas-debit .pas-in::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 3.3%; background: #0a57ff; }
+.pas-debit .pas-rabo em { color: #8a8a8a; }
+.pas-debit .pas-nr { color: #222; }
+.pas-tag { position: absolute; left: 7%; top: 9%; font: 600 12px/1 "Segoe UI", system-ui, sans-serif; padding: 5px 9px; border-radius: 999px; background: rgba(255,255,255,.55); color: #2a2a2a; backdrop-filter: blur(6px); opacity: 0; transform: translateY(-4px); transition: opacity .4s .25s, transform .4s .25s; font-variant-numeric: tabular-nums; }
+.pas-t212 .pas-tag { top: auto; bottom: 24%; background: rgba(255,255,255,.12); color: #eee; }
+.pas-stapel:not(.pas-open) .pas-tag:not(:empty), .pas.pas-actief .pas-tag:not(:empty) { opacity: 1; transform: none; }
+.pas-detail { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: var(--cds-gap-md); opacity: 0; transform: translateY(16px); transition: opacity .45s .2s, transform .55s .2s cubic-bezier(.2, .9, .25, 1); }
+.pas-detail[hidden] { display: none; }
+.pas-detail.pas-zicht { opacity: 1; transform: none; }
+.pas-som { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pas-som div { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pas-som span { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.pas-som b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pas-detail .fd-uitg-dag { top: 0; }
+.pas-anim .fd-uitg-rij { animation: pasRij .45s both; animation-delay: calc(var(--i, 0) * 25ms + 250ms); }
+@keyframes pasRij { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .pas, .pas-in, .pas-stapel, .pas-detail { transition: none; }
+  .pas-intro, .pas-glans, .pas-anim .fd-uitg-rij { animation: none !important; }
+}
 </style>
 </head>
 <body>
@@ -493,6 +554,49 @@
   </section>
 
   <div id="overzicht" role="tabpanel" aria-labelledby="tabknop-overzicht" class="fd fd-inner">
+  <section class="pas-wrap" id="passen" aria-label="Mijn passen">
+    <div class="pas-kop">
+      <h2 id="pas-titel">Mijn passen</h2>
+      <button type="button" class="pas-terug" id="pas-terug"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Alle passen</button>
+    </div>
+    <div class="pas-stapel" id="pas-stapel">
+      <button type="button" class="pas pas-credit" data-pas="credit" aria-label="Rabobank Credit, eindigt op 2561. Toon recente uitgaven">
+        <span class="pas-in">
+          <svg class="pas-lijn" viewBox="0 0 400 252" preserveAspectRatio="none" aria-hidden="true"><path d="M0 76 C 90 30, 170 60, 230 108 S 330 186, 400 168" stroke="#c9a458" stroke-width="1.6"/><path d="M142 0 C 128 80, 210 170, 330 168" stroke="#c9a458" stroke-width="1.6"/></svg>
+          <span class="pas-rabo"><b>Rabobank</b><em>Credit</em><svg class="pas-emb" viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="34" rx="18" ry="8" fill="#f28a1d"/><ellipse cx="20" cy="33" rx="12" ry="4.5" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M20 4a2.6 2.6 0 1 1 0 .1M17 9h6l-1 11 2 12h-2.5L20 22l-1.5 10H16l2-12z" fill="#0e1a9c"/></svg></span>
+          <span class="pas-tag" data-pas-tag="credit"></span>
+          <span class="pas-nr"><i>••••</i>2561</span>
+          <span class="pas-mc"></span>
+          <span class="pas-glans"></span>
+        </span>
+      </button>
+      <button type="button" class="pas pas-t212" data-pas="t212" aria-label="Trading 212, eindigt op 7823. Toon recente uitgaven">
+        <span class="pas-in">
+          <span class="pas-logo">TR<span>^</span>DING 212</span>
+          <span class="pas-tag" data-pas-tag="t212"></span>
+          <span class="pas-nr"><i>••••</i>7823</span>
+          <span class="pas-mc"></span>
+          <span class="pas-glans"></span>
+        </span>
+      </button>
+      <button type="button" class="pas pas-debit" data-pas="debit" aria-label="Rabobank Debit, eindigt op 9975. Toon recente uitgaven">
+        <span class="pas-in">
+          <svg class="pas-lijn" viewBox="0 0 400 252" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C 30 160, 200 240, 380 100" stroke="#1d5cff" stroke-width="1.5"/><path d="M215 0 C 230 110, 150 210, 95 252" stroke="#1d5cff" stroke-width="1.5"/></svg>
+          <span class="pas-rabo"><b>Rabobank</b><em>Debit</em><svg class="pas-emb" viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="34" rx="18" ry="8" fill="#f28a1d"/><ellipse cx="20" cy="33" rx="12" ry="4.5" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M20 4a2.6 2.6 0 1 1 0 .1M17 9h6l-1 11 2 12h-2.5L20 22l-1.5 10H16l2-12z" fill="#0e1a9c"/></svg></span>
+          <span class="pas-tag" data-pas-tag="debit"></span>
+          <span class="pas-nr"><i>••••</i>9975</span>
+          <span class="pas-mc"></span>
+          <span class="pas-glans"></span>
+        </span>
+      </button>
+    </div>
+    <div class="pas-detail" id="pas-detail" hidden aria-live="polite">
+      <div class="pas-som" data-draw="pas-som" data-source="transacties"></div>
+      <div class="fd-uitg" data-draw="pas-lijst" data-source="transacties"></div>
+      <p class="fd-sub"><button class="fd-btn fd-btn-small" type="button" id="pas-meer">Toon meer</button></p>
+    </div>
+  </section>
+
   <div class="fd-seg" id="periodekeuze" role="group" aria-label="Periode van de kerncijfers" data-show="data">
     <button type="button" class="fd-seg-btn" data-kpi="1" aria-pressed="true">Vorige maand</button>
     <button type="button" class="fd-seg-btn" data-kpi="3" aria-pressed="false">3 maanden</button>
@@ -2543,6 +2647,157 @@
   document.querySelectorAll("#uitg-zoek").forEach((i) => i.addEventListener("input", () => { FIN.uitgLimit = 150; dash.draw("uitg-lijst"); }));
   document.querySelectorAll("#uitg-meer").forEach((b) => b.addEventListener("click", () => { FIN.uitgLimit += 150; dash.draw("uitg-lijst"); }));
 
+  // ================= Passen (wallet op het hoofdscherm) =================
+  const PASSEN = {
+    credit: { naam: "Rabobank Credit", eind: "2561" },
+    t212: { naam: "Trading 212", eind: "7823" },
+    debit: { naam: "Rabobank Debit", eind: "9975" }
+  };
+  FIN.pas = null; FIN.pasLimit = 40;
+  // All expenses (and refunds) for one card, newest first. Returns null while data is loading.
+  function pasTx(id) {
+    if (id === "t212") {
+      const d = dash.data("t212"); if (d.status !== "ok") return null;
+      const out = [];
+      for (const doc of d.data) for (const t of parseJ(doc.tx) || []) {
+        if (!/card/i.test(t.a || "") || !isFinite(t.tot)) continue;
+        const af = !/credit|refund/i.test(t.a);
+        out.push({ datum: t.d, bedrag: af ? -Math.abs(t.tot) : Math.abs(t.tot), tegenpartij: t.mn || t.n || "Kaartbetaling", categorie: t.mc || "Kaartbetaling", omschrijving: t.mc ? t.a : "", key: null });
+      }
+      return out.sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
+    }
+    const d = dash.data("transacties"); if (d.status !== "ok") return null;
+    let rows = d.data.filter((t) => t.soort === "uitgaven" && (id === "credit" ? t.rekening.startsWith("CC") : t.rekening && !t.rekening.startsWith("CC")));
+    if (id === "credit") { const eigen = rows.filter((t) => t.rekening.endsWith(PASSEN.credit.eind)); if (eigen.length) rows = eigen; }
+    return rows.sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
+  }
+  const pasMaandSom = (rows, m) => -rows.filter((t) => t.datum && t.datum.startsWith(m)).reduce((s, t) => s + t.bedrag, 0);
+
+  const pasStapel = document.getElementById("pas-stapel");
+  const pasDetail = document.getElementById("pas-detail");
+  const pasWrap = document.getElementById("passen");
+  const pasEls = pasStapel ? [...pasStapel.querySelectorAll(".pas")] : [];
+  const prefersStil = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function pasLayout() {
+    if (!pasStapel) return;
+    const W = pasStapel.clientWidth, H = W / 1.586, gap = Math.round(W * 0.035), piek = 16;
+    if (!FIN.pas) {
+      pasEls.forEach((el, i) => { el.style.setProperty("--y", i * (H + gap) + "px"); el.style.setProperty("--z", String(i + 1)); el.classList.remove("pas-onder", "pas-actief"); el.setAttribute("aria-expanded", "false"); });
+      pasStapel.style.height = pasEls.length * H + (pasEls.length - 1) * gap + "px";
+    } else {
+      const rest = pasEls.filter((el) => el.dataset.pas !== FIN.pas);
+      pasEls.forEach((el) => {
+        if (el.dataset.pas === FIN.pas) { el.style.setProperty("--y", "0px"); el.style.setProperty("--z", "10"); el.classList.add("pas-actief"); el.classList.remove("pas-onder"); el.setAttribute("aria-expanded", "true"); return; }
+        const j = rest.indexOf(el);
+        el.style.setProperty("--y", H + piek * (j + 1) - H * 0.94 + "px"); el.style.setProperty("--z", String(5 - j));
+        el.classList.add("pas-onder"); el.classList.remove("pas-actief"); el.setAttribute("aria-expanded", "false");
+      });
+      pasStapel.style.height = H + piek * rest.length + 8 + "px";
+    }
+  }
+  function kiesPas(id) {
+    const was = FIN.pas;
+    FIN.pas = id && id !== FIN.pas ? id : null;
+    FIN.pasLimit = 40;
+    pasStapel.classList.toggle("pas-open", !!FIN.pas); pasWrap.classList.toggle("pas-open", !!FIN.pas);
+    document.getElementById("pas-titel").textContent = FIN.pas ? PASSEN[FIN.pas].naam : "Mijn passen";
+    pasLayout();
+    if (FIN.pas) {
+      const g = pasStapel.querySelector(`[data-pas="${FIN.pas}"] .pas-glans`);
+      if (g && !prefersStil()) { g.classList.remove("pas-flits"); void g.offsetWidth; g.classList.add("pas-flits"); }
+      pasDetail.hidden = false; pasDetail.classList.remove("pas-zicht"); FIN.pasAnim = true;
+      dash.draw("pas-som"); dash.draw("pas-lijst");
+      requestAnimationFrame(() => requestAnimationFrame(() => pasDetail.classList.add("pas-zicht")));
+      if (!was) pasWrap.scrollIntoView({ behavior: prefersStil() ? "auto" : "smooth", block: "start" });
+    } else {
+      pasDetail.classList.remove("pas-zicht");
+      setTimeout(() => { if (!FIN.pas) pasDetail.hidden = true; }, 350);
+    }
+  }
+  if (pasStapel) {
+    pasEls.forEach((el, i) => {
+      el.style.setProperty("--i", String(i));
+      if (!prefersStil()) { el.classList.add("pas-intro"); el.addEventListener("animationend", (e) => { if (e.animationName === "pasIn") el.classList.remove("pas-intro"); }); }
+      el.addEventListener("click", () => kiesPas(el.dataset.pas));
+      const binnen = el.querySelector(".pas-in");
+      el.addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse" || prefersStil()) return;
+        const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+        binnen.style.setProperty("--ry", (x * 10).toFixed(2) + "deg"); binnen.style.setProperty("--rx", (-y * 8).toFixed(2) + "deg");
+      });
+      el.addEventListener("pointerleave", () => { binnen.style.setProperty("--ry", "0deg"); binnen.style.setProperty("--rx", "0deg"); });
+    });
+    document.getElementById("pas-terug").addEventListener("click", () => kiesPas(null));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && FIN.pas) kiesPas(null); });
+    document.getElementById("pas-meer").addEventListener("click", () => { FIN.pasLimit += 60; dash.draw("pas-lijst"); });
+    new ResizeObserver(pasLayout).observe(pasStapel);
+    pasLayout();
+  }
+
+  // Small amount tag on each card: what went out in that card's latest month
+  dash.onData(() => {
+    for (const id of Object.keys(PASSEN)) {
+      const tag = document.querySelector(`[data-pas-tag="${id}"]`); if (!tag) continue;
+      const rows = pasTx(id);
+      if (!rows || !rows.length) { tag.textContent = ""; continue; }
+      const m = rows[0].datum.slice(0, 7);
+      tag.textContent = `${eur(pasMaandSom(rows, m))} in ${mShort(m)}`;
+    }
+  });
+
+  dash.draw("pas-som", (el) => {
+    el.replaceChildren(); if (!FIN.pas) return;
+    const rows = pasTx(FIN.pas);
+    el.classList.toggle("dash-skeleton", rows === null);
+    if (!rows || !rows.length) return;
+    const m = rows[0].datum.slice(0, 7);
+    const vorige = d3.utcFormat("%Y-%m")(d3.utcMonth.offset(parseM(m), -1));
+    const vak = (label, waarde) => { const d = document.createElement("div"); const s = document.createElement("span"); s.textContent = label; const b = document.createElement("b"); b.textContent = waarde; d.append(s, b); return d; };
+    el.append(
+      vak(mName(m)[0].toUpperCase() + mName(m).slice(1), eur(pasMaandSom(rows, m))),
+      vak(mName(vorige)[0].toUpperCase() + mName(vorige).slice(1), eur(pasMaandSom(rows, vorige))),
+      vak("Laatste betaling", dShort(rows[0].datum))
+    );
+  });
+
+  dash.draw("pas-lijst", (el) => {
+    el.replaceChildren(); if (!FIN.pas) return;
+    const rows = pasTx(FIN.pas);
+    el.classList.toggle("dash-skeleton", rows === null);
+    el.classList.toggle("pas-anim", !!FIN.pasAnim && !!rows); if (rows) FIN.pasAnim = false;
+    document.querySelectorAll("#pas-meer").forEach((b) => { b.hidden = !rows || rows.length <= FIN.pasLimit; });
+    if (rows === null) return;
+    if (!rows.length) {
+      const m = document.createElement("p"); m.className = "fd-sub";
+      m.textContent = FIN.pas === "t212" ? "Nog geen kaartbetalingen van Trading 212. Voeg je Trading 212-export toe (CSV) met Afschrift toevoegen."
+        : FIN.pas === "credit" ? "Nog geen creditcardtransacties. Voeg de creditcard-CSV van Rabobank toe met Afschrift toevoegen."
+        : "Nog geen transacties van je betaalrekening. Voeg een Rabobank-CSV toe met Afschrift toevoegen.";
+      el.append(m); return;
+    }
+    const lijst = rows.slice(0, FIN.pasLimit);
+    const perDag = d3.rollup(rows, (v) => v.reduce((t, x) => t + x.bedrag, 0), (t) => t.datum);
+    let dag = null, i = 0;
+    for (const t of lijst) {
+      if (t.datum !== dag) {
+        dag = t.datum;
+        const h = document.createElement("div"); h.className = "fd-uitg-dag";
+        const a = document.createElement("span"); a.textContent = dagLang(dag);
+        const b = document.createElement("span"); b.textContent = signed(perDag.get(dag), eur2);
+        h.append(a, b); el.append(h);
+      }
+      const r = document.createElement("div"); r.className = "fd-uitg-rij" + (t.key ? " fd-click" : "");
+      r.style.setProperty("--i", String(Math.min(i++, 20)));
+      const b = document.createElement("span"); b.className = "b" + (t.bedrag > 0 ? " plus" : ""); b.textContent = signed(t.bedrag, eur2);
+      const o = document.createElement("div"); o.className = "o";
+      const om = document.createElement("span"); om.className = "om"; om.textContent = t.omschrijving || "";
+      o.append(catLabel(t.categorie), om);
+      r.append(partyLabel(t.tegenpartij || "Onbekend"), b, o);
+      if (t.key) { r.tabIndex = 0; r.addEventListener("click", () => openDetail(t.key)); r.addEventListener("keydown", (ev) => { if (ev.key === "Enter") openDetail(t.key); }); }
+      el.append(r);
+    }
+  });
+
   // ================= Saving =================
   async function ids() {
     const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
@@ -2690,6 +2945,8 @@
       if (!t.d || !t.id) continue;
       if (r[c("Ticker")]) { t.tk = r[c("Ticker")]; t.n = (r[c("Name")] || "").slice(0, 40); }
       if (r[c("No. of shares")]) t.sh = num(r[c("No. of shares")]);
+      if (c("Merchant name") >= 0 && r[c("Merchant name")]) t.mn = r[c("Merchant name")].trim().slice(0, 60);
+      if (c("Merchant category") >= 0 && r[c("Merchant category")]) t.mc = r[c("Merchant category")].trim().slice(0, 40);
       if (r[c("Result")]) t.res = num(r[c("Result")]);
       const fee = ["Currency conversion fee", "Deposit fee"].reduce((s, k) => s + (c(k) >= 0 && r[c(k)] ? Number(r[c(k)]) : 0), 0);
       if (fee) t.fee = Math.round(fee * 100) / 100;
@@ -2719,7 +2976,7 @@
         const perJaar = new Map();
         for (const r of cur.status === "ok" ? cur.data : []) perJaar.set(r.id, parseJ(r.tx) || []);
         let n = 0;
-        for (const t of t212) { const j = t.d.slice(0, 4); if (!perJaar.has(j)) perJaar.set(j, []); const l = perJaar.get(j); if (l.some((x) => x.id === t.id)) continue; l.push(t); n++; }
+        for (const t of t212) { const j = t.d.slice(0, 4); if (!perJaar.has(j)) perJaar.set(j, []); const l = perJaar.get(j); const oud = l.find((x) => x.id === t.id); if (oud) { if (t.mn && !oud.mn) { oud.mn = t.mn; if (t.mc) oud.mc = t.mc; } continue; } l.push(t); n++; }
         for (const [j, tx] of perJaar) await db.doc(`data/users/${uid}/fin/t212/${j}`).set({ jaar: j, tx: tx.sort((a, b) => (a.d < b.d ? -1 : 1)) });
         if (!nieuw.length) { FIN.upload = { added: n, dup: t212.length - n, from: t212[0].d, to: t212[t212.length - 1].d }; dash.draw("upload-status"); return; }
       }
