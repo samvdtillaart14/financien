@@ -1469,14 +1469,14 @@
       const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", icoon); svg.append(p);
       const k = document.createElement("b"); k.textContent = kop;
       b.append(svg, k);
-      const t = document.createElement("span"); t.className = "vm-sync-tekst"; t.textContent = tekst;
-      el.append(b, t);
+      el.append(b);
+      if (tekst) { const t = document.createElement("span"); t.className = "vm-sync-tekst"; t.textContent = tekst; el.append(t); }
     };
     if (!auto) return badge("uit", "M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "Niet gekoppeld", "Koppel via het tandwiel.");
     const uren = (Date.now() - Date.parse(`${auto.datum}T${auto.tijd || "00:00"}:00`)) / 36e5;
     const wanneer = `${dKort(auto.datum)}${auto.tijd ? " " + auto.tijd : ""}`;
-    if (uren <= 3) return badge("ok", "M20 6L9 17l-5-5", "Gesynchroniseerd", `${wanneer}`);
-    badge("oud", "M12 8v5M12 16h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", "Niet recent", `${wanneer}`);
+    if (uren <= 3) return badge("ok", "M20 6L9 17l-5-5", `${wanneer}`, "");
+    badge("oud", "M12 8v5M12 16h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", `${wanneer}`, "ouder dan 3 uur");
   });
   dash.draw("vm-rek-tabel", (tb) => {
     const d = dash.data("rekeningen"); tb.replaceChildren();
@@ -1504,7 +1504,7 @@
   }
   const lokaal = (b, minuten) => { const d = new Date(); const ref = new Intl.DateTimeFormat("en-US", { timeZone: b.tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d); const nu = Number(ref.find((p) => p.type === "hour").value) * 60 + Number(ref.find((p) => p.type === "minute").value); const t = new Date(d.getTime() + (minuten - nu) * 60000); return t.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }); };
   dash.draw("vm-markt", {
-    mount(el) { const tick = () => { el.replaceChildren(); const nu = new Date(); BEURZEN.forEach((b) => { const st = beursStatus(b, nu); const c = document.createElement("span"); c.className = "fd-chip " + (st === "open" ? "fd-chip-warn" : "fd-chip-muted"); c.textContent = `${b.naam.split(" (")[0].replace("Amerikaanse beurs", "VS").replace("Europese beurs", "EU")}: ${st}`; el.append(c, " "); }); }; tick(); return setInterval(tick, 60000); },
+    mount(el) { const tick = () => { el.replaceChildren(); const nu = new Date(); BEURZEN.forEach((b) => { const st = beursStatus(b, nu); const kort = b.naam.split(" (")[0].replace("Amerikaanse beurs", "VS").replace("Europese beurs", "EU"); const c = document.createElement("span"); c.className = "vm-beurs" + (st === "open" ? " vm-beurs-open" : ""); c.title = `${b.naam}: ${st}`; c.setAttribute("aria-label", `${kort} ${st}`); c.textContent = kort; el.append(c); }); }; tick(); return setInterval(tick, 60000); },
     update() {},
     unmount(el, t) { clearInterval(t); }
   });
@@ -1515,7 +1515,9 @@
     if (l.tijd) { const m = new Date(`${l.datum}T${l.tijd}:00`); const us = beursStatus(BEURZEN[0], m), eu = beursStatus(BEURZEN[1], m); markt = ` (toen: Amerikaanse beurs ${us}, Europese beurs ${eu}; ${us === "open" ? "koersen waren nog niet definitief voor die dag" : "slotkoersen van die dag"})`; }
     const open = (parseJ(l.orders) || []).filter((o) => o.status === "open");
     const ordTxt = open.length ? " · Open orders: " + open.map((o) => `${o.soort.toLowerCase()} ${o.naam} ${eur(o.bedrag)}`).join(", ") : "";
-    el.textContent = `Rendement ${signed(x.rendement, eur2)} (${NL.format(".1f")(x.rendement_pct)}%)` + ordTxt;
+    el.replaceChildren(); const up = x.rendement >= 0;
+    const b = document.createElement("b"); b.className = up ? "vm-plus" : "vm-min"; b.textContent = `${up ? "▲" : "▼"} ${signed(x.rendement, eur2)} (${NL.format(".1f")(x.rendement_pct)}%)`;
+    el.append(b); if (ordTxt) el.append(ordTxt);
   });
   const VERD_KLEUR = { Aandeel: "var(--fd-verd-aandeel)", ETF: "var(--fd-verd-etf)" };
   document.querySelectorAll(".fd").forEach((el) => { el.style.setProperty("--fd-verd-aandeel", dash.colors[0]); el.style.setProperty("--fd-verd-etf", dash.colors[1] || dash.colors[0]); });
@@ -1527,6 +1529,15 @@
     const top = d.data.slice(0, 3), top3 = top.reduce((s, r) => s + r.aandeel_pct, 0);
     const los = d.data.filter((r) => r.soort === "Aandeel").reduce((s, r) => s + r.aandeel_pct, 0);
     el.textContent = `${pct1(los)}% losse aandelen, ${pct1(100 - los)}% ETF's.`;
+  });
+  dash.draw("verd-legend", (el) => {
+    const d = dash.data("verdeling"); el.replaceChildren();
+    if (d.status !== "ok" || !d.data.length) return;
+    for (const soort of ["Aandeel", "ETF"]) {
+      const p = d.data.filter((r) => r.soort === soort).reduce((s, r) => s + r.aandeel_pct, 0);
+      const s = document.createElement("span"); const i = document.createElement("i"); i.style.background = VERD_KLEUR[soort];
+      s.append(i, `${soort === "ETF" ? "ETF" : "Aandelen"} ${pct1(p)}%`); el.append(s);
+    }
   });
   dash.draw("verd-split", (el) => {
     const d = dash.data("verdeling"); el.replaceChildren();
@@ -1556,15 +1567,21 @@
     const l = vmPosStand(), p = dash.data("posities_nu");
     const pos = p.status === "ok" && p.data.length ? p.data : (l ? parseJ(l.posities) || [] : []).map((x) => ({ positie: x.naam, waar: x.pie || "Los", stand: x.waarde, nu: x.waarde, winst: x.winst, verschil_pct: null }));
     if (!pos.length) { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 6; td.className = "l"; td.textContent = "Nog geen posities ingevuld."; return; }
+    // One list for "where is my money" and positions: colour stripe = share or ETF, pie chip, value, share of total, profit
+    const totaal = pos.reduce((s, r) => s + (/^cash/i.test(r.positie) ? 0 : r.nu), 0) || 1;
+    const isEtf = (n) => /vanguard|invesco|wisdomtree|ishares|etf/i.test(n);
     for (const r of [...pos].sort((a, b) => b.nu - a.nu)) {
       const tr = tb.insertRow(); tr.dataset.key = encodeURIComponent(r.positie);
-      const nc = tr.insertCell(); nc.append(partyLabel(r.positie));
+      tr.style.setProperty("--vm-kleur", VERD_KLEUR[isEtf(r.positie) ? "ETF" : "Aandeel"]);
+      const nc = tr.insertCell(); nc.className = "vm-pos-naam"; nc.append(partyLabel(r.positie.replace(/\s*\([^)]*st\.\)\s*$/, "")));
+      if (r.waar && r.waar !== "Los") { const p = document.createElement("span"); p.className = "vm-pie"; p.title = "In pie " + r.waar; p.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9A9 9 0 1 1 12 3z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>'; p.append(r.waar); nc.append(p); }
       for (const o of parseJ(l && l.orders) || []) if (o.status === "open" && (r.waar === "Los") === !o.pie && r.positie.toLowerCase().startsWith(String(o.naam).toLowerCase().split(" ")[0])) { const c = document.createElement("span"); c.className = "fd-chip fd-chip-warn"; c.textContent = `${o.soort} ${eur(o.bedrag)} open`; nc.append(" ", c); }
       const w = tr.insertCell(); w.className = "l"; w.textContent = r.waar;
-      tr.insertCell().textContent = eur2(r.nu);
-      const v = tr.insertCell(); v.textContent = r.verschil_pct == null ? "" : signed(r.verschil_pct, NL.format(".1f")) + "%"; if (r.verschil_pct) v.style.color = r.verschil_pct > 0 ? "var(--color-ok)" : "var(--color-bad)";
-      const g = tr.insertCell(); g.textContent = signed(r.winst, eur2); g.style.color = r.winst >= 0 ? "var(--color-ok)" : "var(--color-bad)";
-      const c = r.nu - r.winst; tr.insertCell().textContent = c > 0 ? (r.winst >= 0 ? "+" : "−") + NL.format(".1f")(Math.abs((r.winst / c) * 100)) + "%" : "—";
+      const nu = tr.insertCell(); nu.className = "vm-pos-waarde"; nu.textContent = eur2(r.nu);
+      const a = tr.insertCell(); a.className = "vm-pos-aandeel"; a.textContent = /^cash/i.test(r.positie) ? "" : pct1((r.nu / totaal) * 100) + "%";
+      const up = r.winst >= 0, c = r.nu - r.winst;
+      const g = tr.insertCell(); g.className = "vm-pos-winst " + (up ? "vm-plus" : "vm-min"); g.textContent = `${up ? "▲" : "▼"} ${eur2(Math.abs(r.winst))}`;
+      const gp = tr.insertCell(); gp.className = "vm-pos-pct " + (up ? "vm-plus" : "vm-min"); gp.textContent = c > 0 ? NL.format(".1f")(Math.abs((r.winst / c) * 100)) + "%" : "";
     }
   });
   dash.draw("t212-tabel", (tb) => {

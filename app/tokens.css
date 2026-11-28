@@ -336,3 +336,42 @@ html.app-locked #dash-root, html.app-cover #dash-root { visibility: hidden; }
 /* Day headers in expense lists: bold dates */
 #dash-root .fd-uitg-dag { font-weight: 700; color: var(--color-fg); }
 
+
+/* ================= Icons and colour instead of words ================= */
+.vm-plus { color: var(--color-ok); }
+.vm-min { color: var(--color-bad); }
+.vm-pos-kop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vm-pos-kop .fd-h3 { margin: 0; flex: 1 1 auto; }
+.vm-markt { display: inline-flex; gap: 10px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.vm-beurs { display: inline-flex; align-items: center; gap: 5px; }
+.vm-beurs::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-border-line); box-shadow: inset 0 0 0 1px var(--color-fg-muted); }
+.vm-beurs-open { color: var(--color-fg); }
+.vm-beurs-open::before { background: var(--color-ok); box-shadow: none; }
+.vm-ververs { all: unset; cursor: pointer; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--color-border-line); color: var(--color-fg-muted); }
+.vm-ververs svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.vm-ververs:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.vm-rendement { margin: 4px 0 0; font-size: var(--cds-font-size-body); }
+.vm-rendement b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+.vm-pie { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 7px 1px 5px; border-radius: 999px; font-size: 11px; color: var(--color-fg-muted); background: var(--color-panel); border: 1px solid var(--color-border-line); white-space: nowrap; vertical-align: middle; }
+.vm-pie svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+table.vm-pos tbody tr { box-shadow: inset 3px 0 0 var(--vm-kleur, transparent); }
+table.vm-pos td:first-child { padding-left: 10px; }
+.vm-pos-winst, .vm-pos-pct { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vm-pos-aandeel { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) {
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "n n w" "a g p"; padding-left: 12px; column-gap: 8px; }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(1) { grid-area: n; padding-left: 0; }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(2) { display: none; }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(3) { grid-area: w; text-align: right; font-weight: var(--cds-font-weight-medium); }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(4) { grid-area: a; display: block; text-align: left; font-size: var(--cds-font-size-caption); }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(4)::before { content: none; }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(5) { grid-area: g; text-align: right; font-size: var(--cds-font-size-caption); }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(6) { grid-area: p; display: block; text-align: right; font-size: var(--cds-font-size-caption); min-width: 3.2em; }
+}
+/* Card detail toggle: icons */
+.pas-soort .fd-seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; }
+.pas-soort .fd-seg-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.pas-soort [data-pas-soort="uitgaven"] svg { color: var(--color-bad); }
+.pas-soort [data-pas-soort="inkomsten"] svg { color: var(--color-ok); }
+.pas-soort [aria-pressed="true"] svg { color: inherit; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
