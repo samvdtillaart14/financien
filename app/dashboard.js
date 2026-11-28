@@ -1924,7 +1924,8 @@
   (function () {
     const TABS = ["overzicht", "uitgaven", "verbeteringen", "vermogen"];
     let sx = 0, sy = 0, st = 0, ok = false, dir = null, paneel = null, bezig = false;
-    const stil = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Swiping is direct manipulation: the panel follows the finger even with "Reduce motion" on (iOS), as the user asked for the animation.
+    const stil = () => false;
     const huidig = () => { const c = document.querySelector('.fd-tab[aria-selected="true"]'); return TABS.indexOf(c ? c.dataset.tab : "overzicht"); };
     const zet = (el, x, o) => { el.style.transform = x ? `translate3d(${x}px,0,0)` : ""; el.style.opacity = o == null ? "" : String(o); };
     const anim = (el, van, naar, ms, ease) => new Promise((klaar) => {
