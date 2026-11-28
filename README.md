@@ -38,3 +38,10 @@ Pincode vergeten? Dan kun je alleen alle gegevens op dat toestel wissen en ze te
 
 ## Bijwerken
 Nieuwe versie van de bestanden uploaden naar dezelfde repository. Je gegevens blijven staan; de app laadt de nieuwe versie bij de volgende keer openen.
+
+## Trading 212 automatisch bijwerken (pc-script)
+Het script `pc-script/financien-t212.ps1` leest Trading 212 uit met een API-sleutel die **alleen mag lezen** en zet de stand versleuteld in je Gist. Het kent je sync-wachtwoord niet: het krijgt alleen de openbare koppelcode uit de app.
+1. Trading 212-app → Instellingen → API: maak een sleutel met alleen *Account data* en *Portfolio* (en eventueel *Pies read*), beperk hem tot je thuis-IP.
+2. In de financiën-app: tandwiel → *Trading 212 automatisch bijwerken* → *Koppelcode tonen* → kopiëren.
+3. PowerShell in de map `pc-script`: `.\financien-t212.ps1 -Instellen` (plak sleutel, secret, GitHub-token, koppelcode), dan `.\financien-t212.ps1` om te testen en `.\financien-t212.ps1 -Plannen` voor elk uur en bij inloggen.
+4. Stoppen: `-Stoppen` (taak weg) en `-Vergeten` (sleutels van de pc wissen). Logboek: `%LOCALAPPDATA%\financien-t212\log.txt`.

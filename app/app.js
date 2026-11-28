@@ -28,7 +28,7 @@
   async function ontsleutel(box, pass) {
     let bytes;
     try { bytes = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(box.iv) }, await sleutel(pass, unb64(box.salt)), unb64(box.ct))); }
-    catch (e) { throw new Error("Verkeerd sync-wachtwoord: de gegevens in je Gist zijn met een ander wachtwoord versleuteld."); }
+    catch (e) { throw new Error("Verkeerd sync-wachtwoord: de gegevens in je Gist zijn met een ander wachtwoord versleuteld. Heb je het op je andere toestel gewijzigd? Vul dan hier het nieuwe wachtwoord in."); }
     if (box.gz) {
       if (typeof DecompressionStream !== "function") throw new Error("Deze browser kan de sync niet uitpakken. Werk je browser bij.");
       bytes = await pipe(bytes, DecompressionStream);
@@ -59,12 +59,123 @@
     }
     return null;
   }
-  async function leesGist(g) {
-    const f = g.files[GIST_FILE];
+  async function leesGist(g, naam = GIST_FILE) {
+    const f = g.files[naam];
     if (!f) return null;
     const txt = f.truncated ? await (await fetch(f.raw_url, { cache: "no-store" })).text() : f.content;
     return JSON.parse(txt);
   }
+
+  async function schrijfGist(g, docs, pass) {
+    const box = await versleutel({ docs, at: Date.now() }, pass);
+    // Only our own file is sent; other files in the Gist (such as the Trading 212 drop) stay as they are.
+    const body = JSON.stringify({ description: "Huishoudfinanciën (versleuteld)", files: { [GIST_FILE]: { content: JSON.stringify(box) } }, ...(g ? {} : { public: false }) });
+    const res = g ? await gh("/gists/" + g.id, { method: "PATCH", body }) : await gh("/gists", { method: "POST", body });
+    ls.set("gist_id", res.id);
+    return res;
+  }
+
+  // ---------- Trading 212 drop from the pc script ----------
+  // The app keeps an RSA key pair inside the encrypted, synced data. The pc script only gets the public half
+  // (the "koppelcode"), so it can leave a snapshot in the Gist but can never read anything else.
+  const T212_FILE = "t212.enc.json";
+  const T212_DOC = "data/users/me/fin/sleutels/t212";
+  const b64u = (buf) => b64(buf).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const koppelDoc = () => { const r = STORE.get(T212_DOC); return r && !r.deleted ? r.data : null; };
+  async function maakKoppeling() {
+    const kp = await crypto.subtle.generateKey({ name: "RSA-OAEP", modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["encrypt", "decrypt"]);
+    const priv = await crypto.subtle.exportKey("jwk", kp.privateKey), pub = await crypto.subtle.exportKey("jwk", kp.publicKey);
+    const doc = { priv: JSON.stringify(priv), n: pub.n, e: pub.e, sinds: new Date().toISOString(), laatst: 0 };
+    await STORE.write(T212_DOC, doc);
+    return doc;
+  }
+  function koppelcode(doc) {
+    const g = ls.get("gist_id"); if (!g) throw new Error("Zet eerst sync aan en synchroniseer één keer.");
+    return "FT212." + b64u(enc.encode(JSON.stringify({ v: 1, g, n: doc.n, e: doc.e })));
+  }
+  const concat = (...as) => { const out = new Uint8Array(as.reduce((s, a) => s + a.length, 0)); let o = 0; for (const a of as) { out.set(a, o); o += a.length; } return out; };
+  async function ontsleutelT212(box, doc) {
+    if (!box || box.v !== 1 || box.alg !== "RSA-OAEP-256+A256CBC-HS256") throw new Error("Onbekend formaat van de Trading 212-stand.");
+    const priv = await crypto.subtle.importKey("jwk", JSON.parse(doc.priv), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]);
+    let keys;
+    try { keys = new Uint8Array(await crypto.subtle.decrypt({ name: "RSA-OAEP" }, priv, unb64(box.k))); }
+    catch (e) { throw new Error("De stand is gemaakt met een oude koppelcode. Zet de nieuwe koppelcode in het pc-script."); }
+    const iv = unb64(box.iv), ct = unb64(box.ct);
+    const mk = await crypto.subtle.importKey("raw", keys.slice(32, 64), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    if (!(await crypto.subtle.verify("HMAC", mk, unb64(box.mac), concat(iv, ct)))) throw new Error("De Trading 212-stand is beschadigd of aangepast.");
+    const ek = await crypto.subtle.importKey("raw", keys.slice(0, 32), { name: "AES-CBC" }, false, ["decrypt"]);
+    return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-CBC", iv }, ek, ct)));
+  }
+  // Reads the script's latest snapshot (if newer than the last one taken over) into Vermogen. Returns its date or null.
+  async function neemT212Over(g) {
+    if (!g.files || !g.files[T212_FILE]) return null;
+    const doc = koppelDoc(); if (!doc) return null;
+    const box = await leesGist(g, T212_FILE);
+    if (!box || !(box.at > (doc.laatst || 0))) return null;
+    const s = await ontsleutelT212(box, doc);
+    const getal = (v) => (typeof v === "number" && isFinite(v) ? Math.round(v * 100) / 100 : 0);
+    const posities = (s.posities || []).map((p) => ({ naam: String(p.naam || "").slice(0, 80), pie: p.pie ? String(p.pie).slice(0, 40) : undefined, waarde: getal(p.waarde), winst: getal(p.winst) }));
+    const rec = {
+      datum: String(s.datum || "").slice(0, 10), tijd: String(s.tijd || "").slice(0, 5), bron: "api",
+      beleggingen: getal(s.beleggingen), spaargeld: getal(s.spaargeld),
+      posities: JSON.stringify(posities),
+      account: JSON.stringify({ waarde: getal(s.account && s.account.waarde), rendement: getal(s.account && s.account.rendement), rendement_pct: getal(s.account && s.account.rendement_pct), netto_stortingen: getal(s.account && s.account.netto_stortingen) })
+    };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rec.datum)) throw new Error("De Trading 212-stand heeft geen geldige datum.");
+    await STORE.write("data/users/me/fin/vermogen/api-" + rec.datum, rec);
+    await STORE.write(T212_DOC, { ...doc, laatst: box.at });
+    status("#app-t212-status", `Laatste automatische stand: ${new Date(box.at).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" })}.`);
+    return new Date(box.at).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+  function toonKoppelStatus() {
+    const doc = koppelDoc();
+    status("#app-t212-status", !doc ? "Nog niet gekoppeld." : doc.laatst ? `Gekoppeld. Laatste automatische stand: ${new Date(doc.laatst).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" })}.` : "Gekoppeld, nog geen stand van het pc-script ontvangen.");
+  }
+  async function toonKoppelcode(nieuw) {
+    try {
+      if (!syncAan()) throw new Error("Zet eerst sync aan (GitHub-token en sync-wachtwoord) en synchroniseer één keer.");
+      if (!ls.get("gist_id")) await sync();
+      let doc = koppelDoc();
+      if (!doc || nieuw) doc = await maakKoppeling();
+      const veld = $("#app-t212-veld"); veld.value = koppelcode(doc); veld.hidden = false;
+      $("#app-t212-kopie").hidden = false; $("#app-t212-nieuw").hidden = false;
+      status("#app-t212-status", nieuw ? "Nieuwe koppelcode gemaakt. Zet hem in het pc-script; de oude werkt niet meer." : "Plak deze code in het pc-script (stap Instellen). De code is geen geheim: niemand kan er je gegevens mee lezen.");
+      APP.syncSoon();
+    } catch (e) { status("#app-t212-status", (e && e.message) || String(e), true); }
+  }
+  document.querySelectorAll("#app-t212-code").forEach((b) => b.addEventListener("click", () => toonKoppelcode(false)));
+  document.querySelectorAll("#app-t212-nieuw").forEach((b) => b.addEventListener("click", () => { if (confirm("Nieuwe koppelcode maken? Het pc-script werkt dan pas weer als je de nieuwe code erin zet.")) toonKoppelcode(true); }));
+  document.querySelectorAll("#app-t212-kopie").forEach((b) => b.addEventListener("click", async () => {
+    const v = $("#app-t212-veld").value;
+    try { await navigator.clipboard.writeText(v); status("#app-t212-status", "Gekopieerd."); } catch (e) { $("#app-t212-veld").select(); status("#app-t212-status", "Kopiëren lukte niet; de code is geselecteerd."); }
+  }));
+
+  // ---------- change the sync password ----------
+  document.querySelectorAll("#app-pw-form").forEach((f) => f.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const oud = f.querySelector("#app-pw-oud").value, nieuw = f.querySelector("#app-pw-nieuw").value, nieuw2 = f.querySelector("#app-pw-nieuw2").value;
+    const fout = (t) => status("#app-pw-status", t, true);
+    if (!ls.get("gh_token")) return fout("Vul eerst je GitHub-token in en sla op.");
+    if (ls.get("sync_pass") && oud !== ls.get("sync_pass")) return fout("Het huidige wachtwoord klopt niet met wat op dit toestel is opgeslagen.");
+    if (nieuw.length < 10) return fout("Kies een nieuw wachtwoord van minstens 10 tekens.");
+    if (nieuw !== nieuw2) return fout("De twee nieuwe wachtwoorden zijn niet gelijk.");
+    if (nieuw === oud) return fout("Het nieuwe wachtwoord is hetzelfde als het huidige.");
+    if (!navigator.onLine) return fout("Geen internet. Probeer het straks opnieuw.");
+    if (bezig) return fout("Er loopt net een synchronisatie. Probeer het over een paar seconden opnieuw.");
+    bezig = true; status("#app-pw-status", "Bezig: gegevens ophalen en opnieuw versleutelen…");
+    try {
+      const g = await vindGist();
+      if (g) { const box = await leesGist(g); if (box) await STORE.mergeIn((await ontsleutel(box, oud)).docs || {}); }
+      await schrijfGist(g, Object.fromEntries(STORE.all()), nieuw);
+      ls.set("sync_pass", nieuw); ls.set("sync_at", String(Date.now()));
+      const p = $("#app-pass"); if (p) p.value = nieuw;
+      f.reset();
+      status("#app-pw-status", "Gewijzigd. Vul op je andere toestel bij Sync-wachtwoord het nieuwe wachtwoord in en tik op Opslaan.");
+      status("#app-sync-status", "Gesynchroniseerd met het nieuwe wachtwoord.");
+    } catch (e) {
+      fout("Niet gewijzigd: " + ((e && e.message) || e) + " Je oude wachtwoord blijft gelden.");
+    } finally { bezig = false; }
+  }));
 
   // ---------- sync ----------
   let bezig = false, opnieuw = false, timer = null;
@@ -80,16 +191,13 @@
       let remote = {};
       if (g) { const box = await leesGist(g); if (box) remote = (await ontsleutel(box, pass)).docs || {}; }
       const binnen = await STORE.mergeIn(remote);
+      let t212 = null;
+      try { if (g) t212 = await neemT212Over(g); } catch (e) { status("#app-t212-status", "Trading 212-stand niet ingelezen: " + ((e && e.message) || e), true); }
       const lokaal = Object.fromEntries(STORE.all());
       const nieuwer = Object.entries(lokaal).some(([p, r]) => !remote[p] || (r.at || 0) > (remote[p].at || 0));
-      if (nieuwer || !g) {
-        const box = await versleutel({ docs: lokaal, at: Date.now() }, pass);
-        const body = JSON.stringify({ description: "Huishoudfinanciën (versleuteld)", files: { [GIST_FILE]: { content: JSON.stringify(box) } }, ...(g ? {} : { public: false }) });
-        const res = g ? await gh("/gists/" + g.id, { method: "PATCH", body }) : await gh("/gists", { method: "POST", body });
-        ls.set("gist_id", res.id);
-      }
+      if (nieuwer || !g) await schrijfGist(g, lokaal, pass);
       ls.set("sync_at", String(Date.now()));
-      status("#app-sync-status", `Gesynchroniseerd om ${new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}` + (binnen ? ` · ${binnen} onderdelen bijgewerkt van je andere toestel` : ""));
+      status("#app-sync-status", `Gesynchroniseerd om ${new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}` + (binnen ? ` · ${binnen} onderdelen bijgewerkt van je andere toestel` : "") + (t212 ? ` · Trading 212-stand van ${t212} ingelezen` : ""));
     } catch (e) {
       status("#app-sync-status", "Sync mislukt: " + ((e && e.message) || e), true);
     } finally {
@@ -193,7 +301,7 @@
   }));
 
   // ---------- lifecycle ----------
-  const start = () => { vulForm(); sync(); };
+  const start = () => { vulForm(); toonKoppelStatus(); sync(); };
   if (window.STORE && STORE.ready) start(); else document.addEventListener("app-ready", start, { once: true });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync(); });
   window.addEventListener("online", sync);
