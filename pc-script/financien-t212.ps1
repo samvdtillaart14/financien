@@ -14,12 +14,16 @@
 #>
 [CmdletBinding()]
 param([switch]$Instellen, [switch]$Plannen, [switch]$Stoppen, [switch]$Vergeten, [switch]$Stil,
+  # GitHub Actions: sleutels uit omgevingsvariabelen (T212_KEY, T212_SECRET, GIST_TOKEN, T212_KOPPELCODE),
+  # en het logboek bevat nooit bedragen of posities (de logs van een openbare repo zijn openbaar).
+  [switch]$CI,
   # Alleen voor testen: stand uit een JSON-bestand in plaats van Trading 212, koppelcode los, uitkomst naar een bestand in plaats van de Gist.
   [string]$TestStand, [string]$TestKoppelcode, [string]$TestUitvoer)
 
 $ErrorActionPreference = 'Stop'
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$Map = Join-Path $env:LOCALAPPDATA 'financien-t212'
+if ($PSVersionTable.PSVersion.Major -lt 6) { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 }
+$Basis = $env:LOCALAPPDATA; if (-not $Basis) { $Basis = [IO.Path]::GetTempPath() }
+$Map = Join-Path $Basis 'financien-t212'
 $Config = Join-Path $Map 'config.xml'
 $Log = Join-Path $Map 'log.txt'
 $TaakNaam = 'Financien Trading 212 bijwerken'
@@ -28,6 +32,7 @@ $GistBestand = 't212.enc.json'
 
 function Schrijf([string]$tekst) {
   $regel = '{0:yyyy-MM-dd HH:mm:ss}  {1}' -f (Get-Date), $tekst
+  if ($CI) { Write-Host $tekst; return }
   if (-not (Test-Path $Map)) { New-Item -ItemType Directory -Path $Map | Out-Null }
   Add-Content -Path $Log -Value $regel -Encoding UTF8
   if ((Get-Item $Log).Length -gt 200KB) { Get-Content $Log -Tail 500 | Set-Content $Log -Encoding UTF8 }
@@ -103,14 +108,18 @@ if ($Plannen) {
 }
 
 # ---------- bijwerken ----------
-if (-not $TestStand -and -not (Test-Path $Config)) { throw 'Draai eerst .\financien-t212.ps1 -Instellen' }
+if ($CI) {
+  if (-not ($env:T212_KEY -and $env:T212_SECRET -and $env:GIST_TOKEN -and $env:T212_KOPPELCODE)) { Write-Host 'Niet ingesteld: zet T212_KEY, T212_SECRET, GIST_TOKEN en T212_KOPPELCODE bij Settings > Secrets and variables > Actions.'; exit 0 }
+} elseif (-not $TestStand -and -not (Test-Path $Config)) { throw 'Draai eerst .\financien-t212.ps1 -Instellen' }
 try {
  if ($TestStand) {
   $k = Lees-Koppelcode $TestKoppelcode
   $stand = Get-Content -Raw -Encoding UTF8 $TestStand | ConvertFrom-Json
   $posities = @($stand.posities)
  } else {
-  $c = Import-Clixml -Path $Config
+  if ($CI) {
+    $c = [pscustomobject]@{ Key = (ConvertTo-SecureString $env:T212_KEY -AsPlainText -Force); Secret = (ConvertTo-SecureString $env:T212_SECRET -AsPlainText -Force); GitHub = (ConvertTo-SecureString $env:GIST_TOKEN -AsPlainText -Force); Koppelcode = $env:T212_KOPPELCODE }
+  } else { $c = Import-Clixml -Path $Config }
   $k = Lees-Koppelcode $c.Koppelcode
   $auth = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes((NaarTekst $c.Key) + ':' + (NaarTekst $c.Secret)))
   $t212h = @{ Authorization = $auth; Accept = 'application/json' }
@@ -140,7 +149,7 @@ try {
       $d = T212 "/equity/pies/$($p.id)"
       foreach ($i in @($d.instruments)) { if ($i.ticker) { $pieVan[$i.ticker] = $d.settings.name } }
     }
-  } catch { Schrijf "Pies niet gelezen (geen probleem): $($_.Exception.Message)" }
+  } catch { Schrijf "Pies niet gelezen (geen probleem)." }
 
   $nl = [Globalization.CultureInfo]::GetCultureInfo('nl-NL')
   $posities = New-Object System.Collections.ArrayList
@@ -166,7 +175,7 @@ try {
   $rendement = [double]$inv.unrealizedProfitLoss + [double]$inv.realizedProfitLoss
   $totaal = [double]$sum.totalValue
   $netto = $totaal - $rendement
-  $nu = Get-Date
+  $nu = if ($CI) { [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Europe/Amsterdam') } else { Get-Date }
   $stand = [ordered]@{
     datum = $nu.ToString('yyyy-MM-dd'); tijd = $nu.ToString('HH:mm'); valuta = [string]$sum.currency
     beleggingen = [math]::Round([double]$inv.currentValue, 2)
@@ -179,7 +188,7 @@ try {
   $plain = [Text.Encoding]::UTF8.GetBytes($json)
 
   # ---------- versleutelen: RSA-OAEP-SHA256 voor de sleutels, AES-256-CBC + HMAC-SHA256 voor de inhoud ----------
-  $rnd = New-Object Security.Cryptography.RNGCryptoServiceProvider
+  $rnd = [Security.Cryptography.RandomNumberGenerator]::Create()
   $keys = New-Object byte[] 64; $rnd.GetBytes($keys)
   $iv = New-Object byte[] 16; $rnd.GetBytes($iv)
   $aes = [Security.Cryptography.Aes]::Create(); $aes.KeySize = 256; $aes.Mode = 'CBC'; $aes.Padding = 'PKCS7'
@@ -187,7 +196,8 @@ try {
   $ct = $aes.CreateEncryptor().TransformFinalBlock($plain, 0, $plain.Length)
   $hmac = New-Object Security.Cryptography.HMACSHA256 (,[byte[]]$keys[32..63])
   $mac = $hmac.ComputeHash([byte[]]($iv + $ct))
-  $rsa = New-Object Security.Cryptography.RSACng
+  # Windows PowerShell 5.1 needs RSACng for OAEP-SHA256; PowerShell 7 (also on Linux) has it in RSA.Create().
+  $rsa = if ($PSVersionTable.PSVersion.Major -lt 6) { New-Object Security.Cryptography.RSACng } else { [Security.Cryptography.RSA]::Create() }
   $par = New-Object Security.Cryptography.RSAParameters
   $par.Modulus = B64u-Naar-Bytes $k.n; $par.Exponent = B64u-Naar-Bytes $k.e
   $rsa.ImportParameters($par)
@@ -207,7 +217,7 @@ try {
     if ($code -eq 404) { throw 'Gist niet gevonden. Maak in de app een nieuwe koppelcode en draai -Instellen opnieuw.' }
     throw
   }
-  Schrijf ("Bijgewerkt: {0} posities, beleggingen {1} {2}, cash {3}." -f $posities.Count, ([double]$stand.beleggingen).ToString('N2', $nl), $stand.valuta, ([double]$stand.spaargeld).ToString('N2', $nl))
+  if ($CI) { Schrijf ("Bijgewerkt om {0:HH:mm} UTC." -f (Get-Date).ToUniversalTime()) } else { Schrijf ("Bijgewerkt: {0} posities, beleggingen {1} {2}, cash {3}." -f $posities.Count, ([double]$stand.beleggingen).ToString('N2', $nl), $stand.valuta, ([double]$stand.spaargeld).ToString('N2', $nl)) }
 } catch {
   Schrijf "FOUT: $($_.Exception.Message)"
   exit 1

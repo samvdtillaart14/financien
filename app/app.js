@@ -279,19 +279,33 @@
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => zetThema(ls.get("thema") || "light"));
 
   // ---------- backup ----------
-  document.querySelectorAll("#app-export").forEach((b) => b.addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify({ app: "huishoudfinancien", v: 1, at: Date.now(), docs: Object.fromEntries(STORE.all()) })], { type: "application/json" });
+  // The backup is encrypted with the sync password whenever one is set; without one it stays readable (and says so).
+  document.querySelectorAll("#app-export").forEach((b) => b.addEventListener("click", async () => {
+    const inhoud = { app: "huishoudfinancien", v: 1, at: Date.now(), docs: Object.fromEntries(STORE.all()) };
+    const pass = ls.get("sync_pass");
+    let tekst, versl = false;
+    try {
+      if (pass) { tekst = JSON.stringify({ ...(await versleutel(inhoud, pass)), soort: "backup" }); versl = true; }
+      else tekst = JSON.stringify(inhoud);
+    } catch (e) { status("#app-backup-status", "Back-up niet gemaakt: " + ((e && e.message) || e), true); return; }
+    const blob = new Blob([tekst], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `huishoudfinancien-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `huishoudfinancien-backup-${new Date().toISOString().slice(0, 10)}${versl ? "-versleuteld" : ""}.json`;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    status("#app-backup-status", "Back-up gemaakt. Bewaar hem op een veilige plek: hij is niet versleuteld.");
+    status("#app-backup-status", versl ? "Versleutelde back-up gemaakt. Terugzetten kan alleen met je sync-wachtwoord." : "Back-up gemaakt, maar NIET versleuteld (er is geen sync-wachtwoord ingesteld). Bewaar hem op een veilige plek of stel eerst een sync-wachtwoord in.", !versl);
   }));
   document.querySelectorAll("#app-import").forEach((inp) => inp.addEventListener("change", async () => {
     const f = inp.files && inp.files[0]; if (!f) return;
     try {
-      const j = JSON.parse(await f.text());
+      let j = JSON.parse(await f.text());
+      if (j && j.app === "huishoudfinancien" && j.ct && j.salt) {
+        let pass = ls.get("sync_pass"), open = null;
+        if (pass) { try { open = await ontsleutel(j, pass); } catch (e) {} }
+        if (!open) { pass = prompt("Deze back-up is versleuteld. Vul het sync-wachtwoord in waarmee hij is gemaakt:") || ""; if (!pass) throw new Error("Geen wachtwoord ingevuld."); open = await ontsleutel(j, pass); }
+        j = open;
+      }
       if (!j || j.app !== "huishoudfinancien" || !j.docs) throw new Error("Dit is geen back-up van deze app.");
       const n = await STORE.mergeIn(j.docs);
       status("#app-backup-status", `Back-up ingelezen: ${n} onderdelen toegevoegd of bijgewerkt.`);
