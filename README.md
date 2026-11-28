@@ -39,15 +39,6 @@ Pincode vergeten? Dan kun je alleen alle gegevens op dat toestel wissen en ze te
 ## Bijwerken
 Nieuwe versie van de bestanden uploaden naar dezelfde repository. Je gegevens blijven staan; de app laadt de nieuwe versie bij de volgende keer openen.
 
-## Trading 212 automatisch bijwerken (pc-script)
-Het script `pc-script/financien-t212.ps1` leest Trading 212 uit met een API-sleutel die **alleen mag lezen** en zet de stand versleuteld in je Gist. Het kent je sync-wachtwoord niet: het krijgt alleen de openbare koppelcode uit de app.
-1. Trading 212-app → Instellingen → API: maak een sleutel met alleen *Account data* en *Portfolio* (en eventueel *Pies read*), beperk hem tot je thuis-IP.
-2. In de financiën-app: tandwiel → *Trading 212 automatisch bijwerken* → *Koppelcode tonen* → kopiëren.
-3. PowerShell in de map `pc-script`: `.\financien-t212.ps1 -Instellen` (plak sleutel, secret, GitHub-token, koppelcode), dan `.\financien-t212.ps1` om te testen en `.\financien-t212.ps1 -Plannen` voor elk uur en bij inloggen.
-4. Stoppen: `-Stoppen` (taak weg) en `-Vergeten` (sleutels van de pc wissen). Logboek: `%LOCALAPPDATA%\financien-t212\log.txt`.
-### Via GitHub Actions (ook als je pc uit staat)
-De workflow `.github/workflows/t212.yml` draait het script elk uur bij GitHub. Zet bij *Settings → Secrets and variables → Actions* vier geheimen: `T212_KEY`, `T212_SECRET`, `GIST_TOKEN` (token met alleen *Gists: lezen en schrijven*) en `T212_KOPPELCODE`. Starten kan ook met de hand via het tabblad *Actions*. Het logboek bevat geen bedragen. Let op: "trusted IPs only" kan dan niet, want GitHub draait vanaf wisselende adressen.
-
 ## Beveiliging
 - Strikte Content-Security-Policy: geen inline scripts, alleen eigen bestanden; netwerk alleen naar Alpha Vantage en GitHub.
 - De app weigert te draaien als een andere site hem in een frame laadt.
