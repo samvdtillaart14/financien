@@ -479,6 +479,48 @@
   </section>
 
   <section class="fd-section" id="uitgaven" role="tabpanel" aria-labelledby="tabknop-uitgaven" hidden>
+    <section class="pas-wrap" id="passen" aria-label="Mijn passen">
+    <div class="pas-kop">
+      <h2 id="pas-titel">Mijn passen</h2>
+      <button type="button" class="pas-terug" id="pas-terug"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Alle passen</button>
+    </div>
+    <div class="pas-stapel" id="pas-stapel">
+      <button type="button" class="pas pas-credit" data-pas="credit" aria-label="Rabobank Credit, eindigt op 2561. Toon recente uitgaven">
+        <span class="pas-in">
+          <svg class="pas-lijn" viewBox="0 0 400 252" preserveAspectRatio="none" aria-hidden="true"><path d="M0 76 C 90 30, 170 60, 230 108 S 330 186, 400 168" stroke="#c9a458" stroke-width="1.6"/><path d="M142 0 C 128 80, 210 170, 330 168" stroke="#c9a458" stroke-width="1.6"/></svg>
+          <span class="pas-rabo"><b>Rabobank</b><em>Credit</em><svg class="pas-emb" viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="34" rx="18" ry="8" fill="#f28a1d"/><ellipse cx="20" cy="33" rx="12" ry="4.5" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M20 4a2.6 2.6 0 1 1 0 .1M17 9h6l-1 11 2 12h-2.5L20 22l-1.5 10H16l2-12z" fill="#0e1a9c"/></svg></span>
+          <span class="pas-tag" data-pas-tag="credit"></span>
+          <span class="pas-nr"><i>••••</i>2561</span>
+          <span class="pas-mc"></span>
+          <span class="pas-glans"></span>
+        </span>
+      </button>
+      <button type="button" class="pas pas-t212" data-pas="t212" aria-label="Trading 212, eindigt op 7823. Toon recente uitgaven">
+        <span class="pas-in">
+          <span class="pas-logo">TR<span>^</span>DING 212</span>
+          <span class="pas-tag" data-pas-tag="t212"></span>
+          <span class="pas-nr"><i>••••</i>7823</span>
+          <span class="pas-mc"></span>
+          <span class="pas-glans"></span>
+        </span>
+      </button>
+      <button type="button" class="pas pas-debit" data-pas="debit" aria-label="Rabobank Debit, eindigt op 9975. Toon recente uitgaven">
+        <span class="pas-in">
+          <svg class="pas-lijn" viewBox="0 0 400 252" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C 30 160, 200 240, 380 100" stroke="#1d5cff" stroke-width="1.5"/><path d="M215 0 C 230 110, 150 210, 95 252" stroke="#1d5cff" stroke-width="1.5"/></svg>
+          <span class="pas-rabo"><b>Rabobank</b><em>Debit</em><svg class="pas-emb" viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="34" rx="18" ry="8" fill="#f28a1d"/><ellipse cx="20" cy="33" rx="12" ry="4.5" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M20 4a2.6 2.6 0 1 1 0 .1M17 9h6l-1 11 2 12h-2.5L20 22l-1.5 10H16l2-12z" fill="#0e1a9c"/></svg></span>
+          <span class="pas-tag" data-pas-tag="debit"></span>
+          <span class="pas-nr"><i>••••</i>9975</span>
+          <span class="pas-mc"></span>
+          <span class="pas-glans"></span>
+        </span>
+      </button>
+    </div>
+    <div class="pas-detail" id="pas-detail" hidden aria-live="polite">
+      <div class="pas-som" data-draw="pas-som" data-source="transacties"></div>
+      <div class="fd-uitg" data-draw="pas-lijst" data-source="transacties"></div>
+      <p class="fd-sub"><button class="fd-btn fd-btn-small" type="button" id="pas-meer">Toon meer</button></p>
+    </div>
+  </section>
     <h2><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Alle uitgaven</h2>
     <p class="fd-sub">Nieuwste bovenaan. Terugbetalingen staan er ook in, als plusbedrag.</p>
     <input class="fd-input fd-input-wide" id="uitg-zoek" type="search" placeholder="Zoek op naam, omschrijving of categorie" aria-label="Zoek in uitgaven">
@@ -554,48 +596,6 @@
   </section>
 
   <div id="overzicht" role="tabpanel" aria-labelledby="tabknop-overzicht" class="fd fd-inner">
-  <section class="pas-wrap" id="passen" aria-label="Mijn passen">
-    <div class="pas-kop">
-      <h2 id="pas-titel">Mijn passen</h2>
-      <button type="button" class="pas-terug" id="pas-terug"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Alle passen</button>
-    </div>
-    <div class="pas-stapel" id="pas-stapel">
-      <button type="button" class="pas pas-credit" data-pas="credit" aria-label="Rabobank Credit, eindigt op 2561. Toon recente uitgaven">
-        <span class="pas-in">
-          <svg class="pas-lijn" viewBox="0 0 400 252" preserveAspectRatio="none" aria-hidden="true"><path d="M0 76 C 90 30, 170 60, 230 108 S 330 186, 400 168" stroke="#c9a458" stroke-width="1.6"/><path d="M142 0 C 128 80, 210 170, 330 168" stroke="#c9a458" stroke-width="1.6"/></svg>
-          <span class="pas-rabo"><b>Rabobank</b><em>Credit</em><svg class="pas-emb" viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="34" rx="18" ry="8" fill="#f28a1d"/><ellipse cx="20" cy="33" rx="12" ry="4.5" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M20 4a2.6 2.6 0 1 1 0 .1M17 9h6l-1 11 2 12h-2.5L20 22l-1.5 10H16l2-12z" fill="#0e1a9c"/></svg></span>
-          <span class="pas-tag" data-pas-tag="credit"></span>
-          <span class="pas-nr"><i>••••</i>2561</span>
-          <span class="pas-mc"></span>
-          <span class="pas-glans"></span>
-        </span>
-      </button>
-      <button type="button" class="pas pas-t212" data-pas="t212" aria-label="Trading 212, eindigt op 7823. Toon recente uitgaven">
-        <span class="pas-in">
-          <span class="pas-logo">TR<span>^</span>DING 212</span>
-          <span class="pas-tag" data-pas-tag="t212"></span>
-          <span class="pas-nr"><i>••••</i>7823</span>
-          <span class="pas-mc"></span>
-          <span class="pas-glans"></span>
-        </span>
-      </button>
-      <button type="button" class="pas pas-debit" data-pas="debit" aria-label="Rabobank Debit, eindigt op 9975. Toon recente uitgaven">
-        <span class="pas-in">
-          <svg class="pas-lijn" viewBox="0 0 400 252" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C 30 160, 200 240, 380 100" stroke="#1d5cff" stroke-width="1.5"/><path d="M215 0 C 230 110, 150 210, 95 252" stroke="#1d5cff" stroke-width="1.5"/></svg>
-          <span class="pas-rabo"><b>Rabobank</b><em>Debit</em><svg class="pas-emb" viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="34" rx="18" ry="8" fill="#f28a1d"/><ellipse cx="20" cy="33" rx="12" ry="4.5" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M20 4a2.6 2.6 0 1 1 0 .1M17 9h6l-1 11 2 12h-2.5L20 22l-1.5 10H16l2-12z" fill="#0e1a9c"/></svg></span>
-          <span class="pas-tag" data-pas-tag="debit"></span>
-          <span class="pas-nr"><i>••••</i>9975</span>
-          <span class="pas-mc"></span>
-          <span class="pas-glans"></span>
-        </span>
-      </button>
-    </div>
-    <div class="pas-detail" id="pas-detail" hidden aria-live="polite">
-      <div class="pas-som" data-draw="pas-som" data-source="transacties"></div>
-      <div class="fd-uitg" data-draw="pas-lijst" data-source="transacties"></div>
-      <p class="fd-sub"><button class="fd-btn fd-btn-small" type="button" id="pas-meer">Toon meer</button></p>
-    </div>
-  </section>
 
   <div class="fd-seg" id="periodekeuze" role="group" aria-label="Periode van de kerncijfers" data-show="data">
     <button type="button" class="fd-seg-btn" data-kpi="1" aria-pressed="true">Vorige maand</button>
@@ -2734,6 +2734,30 @@
     new ResizeObserver(pasLayout).observe(pasStapel);
     pasLayout();
   }
+
+  // ================= Swipe left/right to switch tabs =================
+  (function () {
+    const TABS = ["overzicht", "uitgaven", "verbeteringen", "vermogen"];
+    let sx = 0, sy = 0, st = 0, ok = false;
+    const scrollsX = (el) => { for (let n = el; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 2) return true; } return false; };
+    document.addEventListener("touchstart", (e) => {
+      ok = false; if (e.touches.length !== 1) return;
+      const t = e.target;
+      if (t.closest("input, textarea, select, dialog, .app-drawer, #app-lock") || scrollsX(t) || document.querySelector("dialog[open]")) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); ok = true;
+    }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      if (!ok) return; ok = false;
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - st > 700) return;
+      const cur = document.querySelector('.fd-tab[aria-selected="true"]');
+      const i = TABS.indexOf(cur ? cur.dataset.tab : "overzicht");
+      const j = i + (dx < 0 ? 1 : -1);
+      if (j < 0 || j >= TABS.length) return;
+      toonTab(TABS[j]);
+      window.scrollTo({ top: 0 });
+    }, { passive: true });
+  })();
 
   // Small amount tag on each card: what went out in that card's latest month
   dash.onData(() => {
