@@ -75,8 +75,8 @@
     return res;
   }
 
-  // ---------- Trading 212 drop from the pc script ----------
-  // The app keeps an RSA key pair inside the encrypted, synced data. The pc script only gets the public half
+  // ---------- Trading 212 drop from the hourly GitHub task (private repo sync-taken) ----------
+  // The app keeps an RSA key pair inside the encrypted, synced data. The GitHub task only gets the public half
   // (the "koppelcode"), so it can leave a snapshot in the Gist but can never read anything else.
   const T212_FILE = "t212.enc.json";
   const T212_DOC = "data/users/me/fin/sleutels/t212";
@@ -99,7 +99,7 @@
     const priv = await crypto.subtle.importKey("jwk", JSON.parse(doc.priv), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]);
     let keys;
     try { keys = new Uint8Array(await crypto.subtle.decrypt({ name: "RSA-OAEP" }, priv, unb64(box.k))); }
-    catch (e) { throw new Error("De stand is gemaakt met een oude koppelcode. Zet de nieuwe koppelcode in het pc-script."); }
+    catch (e) { throw new Error("De stand is gemaakt met een oude koppelcode. Zet de nieuwe koppelcode in GitHub (sync-taken, geheim T212_KOPPELCODE)."); }
     const iv = unb64(box.iv), ct = unb64(box.ct);
     const mk = await crypto.subtle.importKey("raw", keys.slice(32, 64), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
     if (!(await crypto.subtle.verify("HMAC", mk, unb64(box.mac), concat(iv, ct)))) throw new Error("De Trading 212-stand is beschadigd of aangepast.");
@@ -129,7 +129,7 @@
   }
   function toonKoppelStatus() {
     const doc = koppelDoc();
-    status("#app-t212-status", !doc ? "Nog niet gekoppeld." : doc.laatst ? `Gekoppeld. Laatste automatische stand: ${new Date(doc.laatst).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" })}.` : "Gekoppeld, nog geen stand van het pc-script ontvangen.");
+    status("#app-t212-status", !doc ? "Nog niet gekoppeld." : doc.laatst ? `Gekoppeld. Laatste automatische stand: ${new Date(doc.laatst).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" })}.` : "Gekoppeld, nog geen stand van GitHub ontvangen. Start de taak met Nu bijwerken, of wacht tot het volgende hele uur.");
   }
   async function toonKoppelcode(nieuw) {
     try {
@@ -139,12 +139,12 @@
       if (!doc || nieuw) doc = await maakKoppeling();
       const veld = $("#app-t212-veld"); veld.value = koppelcode(doc); veld.hidden = false;
       $("#app-t212-kopie").hidden = false; $("#app-t212-nieuw").hidden = false;
-      status("#app-t212-status", nieuw ? "Nieuwe koppelcode gemaakt. Zet hem in het pc-script; de oude werkt niet meer." : "Plak deze code in het pc-script (stap Instellen). De code is geen geheim: niemand kan er je gegevens mee lezen.");
+      status("#app-t212-status", nieuw ? "Nieuwe koppelcode gemaakt. Zet hem in GitHub bij sync-taken als geheim T212_KOPPELCODE; de oude werkt niet meer." : "Zet deze code in GitHub bij sync-taken → Settings → Secrets and variables → Actions als geheim T212_KOPPELCODE. De code is geen geheim: niemand kan er je gegevens mee lezen.");
       APP.syncSoon();
     } catch (e) { status("#app-t212-status", (e && e.message) || String(e), true); }
   }
   document.querySelectorAll("#app-t212-code").forEach((b) => b.addEventListener("click", () => toonKoppelcode(false)));
-  document.querySelectorAll("#app-t212-nieuw").forEach((b) => b.addEventListener("click", () => { if (confirm("Nieuwe koppelcode maken? Het pc-script werkt dan pas weer als je de nieuwe code erin zet.")) toonKoppelcode(true); }));
+  document.querySelectorAll("#app-t212-nieuw").forEach((b) => b.addEventListener("click", () => { if (confirm("Nieuwe koppelcode maken? De GitHub-taak werkt dan pas weer als je de nieuwe code bij T212_KOPPELCODE zet.")) toonKoppelcode(true); }));
   document.querySelectorAll("#app-t212-kopie").forEach((b) => b.addEventListener("click", async () => {
     const v = $("#app-t212-veld").value;
     try { await navigator.clipboard.writeText(v); status("#app-t212-status", "Gekopieerd."); } catch (e) { $("#app-t212-veld").select(); status("#app-t212-status", "Kopiëren lukte niet; de code is geselecteerd."); }

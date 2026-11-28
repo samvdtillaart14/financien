@@ -829,7 +829,8 @@
       <p class="app-status" id="app-pw-status" aria-live="polite"></p>
     </form>
     <p class="app-h">Trading 212 automatisch bijwerken</p>
-    <p class="app-status">Een script op je pc leest Trading 212 uit met een sleutel die alleen mag lezen, en zet de stand versleuteld in je Gist. Het script krijgt alleen deze koppelcode: daarmee kan het een stand wegzetten, maar je andere gegevens niet lezen. Werkt alleen als sync aan staat.</p>
+    <p class="app-status">GitHub leest elk uur je Trading 212-stand uit (taak <b>Bijwerken</b> in je privé-repo <b>sync-taken</b>, met een sleutel die alleen mag lezen) en zet die versleuteld in je Gist. De app neemt hem over bij het synchroniseren. De taak krijgt alleen deze koppelcode: daarmee kan hij een stand wegzetten, maar je andere gegevens niet lezen.</p>
+    <div class="app-btns"><a class="fd-btn" href="https://github.com/samvdtillaart14/sync-taken/actions/workflows/bijwerken.yml" target="_blank" rel="noopener noreferrer">Nu bijwerken (op GitHub: Run workflow)</a></div>
     <div class="app-btns">
       <button type="button" class="fd-btn" id="app-t212-code">Koppelcode tonen</button>
       <button type="button" class="fd-btn" id="app-t212-kopie" hidden>Kopiëren</button>

@@ -1461,9 +1461,9 @@
   vmText("vm-totaal-sub", () => (vmLaatste() ? "Rabobank + Trading 212" : "alleen Rabobank: koppel Trading 212 via het tandwiel"));
   vmText("vm-auto", () => {
     const v = dash.data("vermogen"), auto = v.status === "ok" ? [...v.data].filter((r) => r.bron === "api").sort(vmNieuw)[0] : null;
-    if (!auto) return "Wordt automatisch bijgewerkt zodra je Trading 212 koppelt: tandwiel → Trading 212 automatisch bijwerken. Daarvoor draait een klein script op je pc.";
+    if (!auto) return "Wordt automatisch bijgewerkt zodra je Trading 212 koppelt: tandwiel → Trading 212 automatisch bijwerken. Daarvoor draait elk uur een taak op GitHub (privé-repo sync-taken).";
     const uren = (Date.now() - Date.parse(`${auto.datum}T${auto.tijd || "00:00"}:00`)) / 36e5;
-    return `Automatisch bijgewerkt door je pc. Laatste stand: ${dKort(auto.datum)}${auto.tijd ? " " + auto.tijd : ""}` + (uren > 26 ? " (meer dan een dag oud: staat je pc uit, of werkt het script niet?)" : "") + ". De koersen hieronder lopen daartussen bij.";
+    return `Automatisch bijgewerkt via GitHub. Laatste stand: ${dKort(auto.datum)}${auto.tijd ? " " + auto.tijd : ""}` + (uren > 3 ? " (ouder dan 3 uur: kijk bij sync-taken → Actions of de taak foutmeldingen geeft)" : "") + ". De koersen hieronder lopen daartussen bij.";
   });
   dash.draw("vm-rek-tabel", (tb) => {
     const d = dash.data("rekeningen"); tb.replaceChildren();
