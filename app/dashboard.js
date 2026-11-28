@@ -1826,7 +1826,7 @@
     t212: { naam: "Trading 212", eind: "7823" },
     debit: { naam: "Rabobank Debit", eind: "9975" }
   };
-  FIN.pas = null; FIN.pasLimit = 40; FIN.pasSoort = "uitgaven";
+  FIN.pas = null; FIN.pasLimit = 40; FIN.pasSoort = "alles";
   // Expenses (with refunds) or income for one card, newest first. Returns null while data is loading.
   function pasTx(id, soort = FIN.pasSoort) {
     if (id === "t212") {
@@ -1834,23 +1834,23 @@
       const out = [];
       for (const doc of d.data) for (const t of parseJ(doc.tx) || []) {
         if (!isFinite(t.tot)) continue;
-        if (soort === "inkomsten") {
-          if (!/deposit|interest|dividend/i.test(t.a || "")) continue;
+        if (soort !== "uitgaven" && /deposit|interest|dividend/i.test(t.a || "")) {
           out.push({ datum: t.d, bedrag: Math.abs(t.tot), tegenpartij: /deposit/i.test(t.a) ? "Storting" : /interest/i.test(t.a) ? "Rente op cash" : "Dividend" + (t.n ? " · " + t.n : ""), categorie: /deposit/i.test(t.a) ? "Eigen rekening" : "Inkomen", omschrijving: t.a, key: null });
           continue;
         }
-        if (!/card/i.test(t.a || "")) continue;
+        if (soort === "inkomsten" || !/card/i.test(t.a || "")) continue;
         const af = !/credit|refund/i.test(t.a);
         out.push({ datum: t.d, bedrag: af ? -Math.abs(t.tot) : Math.abs(t.tot), tegenpartij: t.mn || t.n || "Kaartbetaling", categorie: t.mc || "Kaartbetaling", omschrijving: t.mc ? t.a : "", key: null });
       }
       return out.sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
     }
     const d = dash.data("transacties"); if (d.status !== "ok") return null;
-    let rows = d.data.filter((t) => t.soort === soort && (id === "credit" ? t.rekening.startsWith("CC") : t.rekening && !t.rekening.startsWith("CC")));
+    let rows = d.data.filter((t) => (soort === "alles" ? t.soort === "uitgaven" || t.soort === "inkomsten" : t.soort === soort) && (id === "credit" ? t.rekening.startsWith("CC") : t.rekening && !t.rekening.startsWith("CC")));
     if (id === "credit") { const eigen = rows.filter((t) => t.rekening.endsWith(PASSEN.credit.eind)); if (eigen.length) rows = eigen; }
     return rows.sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
   }
-  const pasMaandSom = (rows, m) => { const s = rows.filter((t) => t.datum && t.datum.startsWith(m)).reduce((a, t) => a + t.bedrag, 0); return FIN.pasSoort === "inkomsten" ? s : -s; };
+  const pasMaandSom = (rows, m) => { const s = rows.filter((t) => t.datum && t.datum.startsWith(m)).reduce((a, t) => a + t.bedrag, 0); return FIN.pasSoort === "uitgaven" ? -s : s; };
+  const pasBedrag = (v) => (FIN.pasSoort === "alles" ? signed(v, eur) : eur(v));
   document.querySelectorAll("[data-pas-soort]").forEach((b) => b.addEventListener("click", () => {
     FIN.pasSoort = b.dataset.pasSoort; FIN.pasLimit = 40; FIN.pasAnim = true;
     document.querySelectorAll("[data-pas-soort]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
@@ -1993,9 +1993,9 @@
     const vorige = d3.utcFormat("%Y-%m")(d3.utcMonth.offset(parseM(m), -1));
     const vak = (label, waarde) => { const d = document.createElement("div"); const s = document.createElement("span"); s.textContent = label; const b = document.createElement("b"); b.textContent = waarde; d.append(s, b); return d; };
     el.append(
-      vak(mName(m)[0].toUpperCase() + mName(m).slice(1), eur(pasMaandSom(rows, m))),
-      vak(mName(vorige)[0].toUpperCase() + mName(vorige).slice(1), eur(pasMaandSom(rows, vorige))),
-      vak(FIN.pasSoort === "inkomsten" ? "Laatst ontvangen" : "Laatste betaling", dShort(rows[0].datum))
+      vak(mName(m)[0].toUpperCase() + mName(m).slice(1), pasBedrag(pasMaandSom(rows, m))),
+      vak(mName(vorige)[0].toUpperCase() + mName(vorige).slice(1), pasBedrag(pasMaandSom(rows, vorige))),
+      vak(FIN.pasSoort === "inkomsten" ? "Laatst ontvangen" : FIN.pasSoort === "uitgaven" ? "Laatste betaling" : "Laatste", dShort(rows[0].datum))
     );
   });
 
@@ -2008,7 +2008,7 @@
     if (rows === null) return;
     if (!rows.length) {
       const m = document.createElement("p"); m.className = "fd-sub";
-      m.textContent = FIN.pasSoort === "inkomsten" ? (FIN.pas === "t212" ? "Nog geen inkomsten." : "Geen inkomsten op deze pas gevonden.")
+      m.textContent = FIN.pasSoort === "alles" ? "Nog geen transacties." : FIN.pasSoort === "inkomsten" ? (FIN.pas === "t212" ? "Nog geen inkomsten." : "Geen inkomsten op deze pas gevonden.")
         : FIN.pas === "t212" ? "Nog geen kaartbetalingen."
         : FIN.pas === "credit" ? "Nog geen creditcardbetalingen."
         : "Nog geen betalingen.";

@@ -332,3 +332,7 @@ html.app-locked #dash-root, html.app-cover #dash-root { visibility: hidden; }
 .vm-sync-oud { color: var(--color-warn); background: color-mix(in srgb, var(--color-warn) 10%, transparent); }
 .vm-sync-uit { color: var(--color-fg-muted); }
 .vm-sync-tekst { flex: 1 1 14rem; min-width: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); overflow-wrap: anywhere; }
+
+/* Day headers in expense lists: bold dates */
+#dash-root .fd-uitg-dag { font-weight: 700; color: var(--color-fg); }
+
