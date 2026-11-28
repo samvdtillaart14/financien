@@ -408,6 +408,7 @@
   .pas, .pas-in, .pas-stapel, .pas-detail { transition: none; }
   .pas-intro, .pas-glans, .pas-anim .fd-uitg-rij { animation: none !important; }
 }
+.fd-verborgen { display: none !important; }
 </style>
 </head>
 <body>
@@ -733,7 +734,7 @@
     <div class="fd-sub" data-draw="reis-suggesties"></div>
   </section>
 
-  <section class="fd-section" id="transacties" data-show="data">
+  <section class="fd-section fd-verborgen" id="transacties" data-show="data" aria-hidden="true">
     <h2><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Uitgaven en transacties</h2>
     <form class="fd-form" id="tx-filters" aria-label="Filters">
       <input class="fd-input fd-input-wide" id="tx-zoek" type="search" placeholder="Zoek op naam of omschrijving" aria-label="Zoeken">
@@ -1893,8 +1894,8 @@
     const set = (id, v) => document.querySelectorAll(id).forEach((el) => { el.value = v; });
     set("#tx-soort", card.dataset.soort); set("#tx-periode", card.dataset.periode); set("#tx-cat", ""); set("#tx-zoek", "");
     FIN.limit = 100; redrawTx();
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.querySelectorAll("#transacties").forEach((sec) => sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }));
+    document.querySelectorAll("#uitg-zoek").forEach((i) => { i.value = ""; }); FIN.uitgLimit = 150;
+    toonTab("uitgaven"); window.scrollTo({ top: 0 });
   }
   document.querySelectorAll(".fd-card-link").forEach((card) => {
     card.addEventListener("click", () => openFromCard(card));
@@ -2165,11 +2166,12 @@
   document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => toonTab(b.dataset.tab)));
   if (["#verbeteringen", "#vermogen", "#uitgaven"].includes(location.hash)) toonTab(location.hash.slice(1));
   function naarTransacties(cat, zoek) {
-    toonTab("overzicht");
     const set = (id, v) => document.querySelectorAll(id).forEach((el) => { el.value = v; });
     set("#tx-soort", "uitgaven"); set("#tx-periode", "3"); set("#tx-cat", cat || ""); set("#tx-zoek", zoek || "");
     FIN.limit = 100; redrawTx();
-    document.querySelectorAll("#transacties").forEach((sec) => sec.scrollIntoView({ block: "start" }));
+    document.querySelectorAll("#uitg-zoek").forEach((i) => { i.value = zoek || cat || ""; }); FIN.uitgLimit = 150;
+    toonTab("uitgaven"); dash.draw("uitg-lijst");
+    document.querySelectorAll("#uitg-zoek").forEach((i) => i.scrollIntoView({ block: "center" }));
   }
 
   dash.draw("bespaar-kop", (el) => {
