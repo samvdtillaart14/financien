@@ -253,3 +253,7 @@ html.app-locked #dash-root, html.app-cover #dash-root { visibility: hidden; }
   .app-lock-pad button { width: 62px; height: 62px; font-size: 24px; }
   .app-lock-ico { display: none; }
 }
+
+/* swipe between tabs: panels slide, page never scrolls sideways */
+#dash-root { overflow-x: clip; }
+#dash-root [role="tabpanel"] { will-change: auto; touch-action: pan-y; }
