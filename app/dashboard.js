@@ -1459,11 +1459,24 @@
   document.querySelectorAll("#vm-koers-ververs").forEach((b) => b.addEventListener("click", () => dash.refresh("koersen")));
   vmText("vm-totaal", () => { const t = raboTotaal(), b = belegdNu(), s2 = spaarSchatting(); return t == null ? null : eur(t + (b || 0) + (s2 ? s2.nu : 0)); });
   vmText("vm-totaal-sub", () => (vmLaatste() ? "Rabobank + Trading 212" : "alleen Rabobank: koppel Trading 212 via het tandwiel"));
-  vmText("vm-auto", () => {
+  // Sync badge: green check when the hourly GitHub stand is fresh, orange when it is late, grey when not linked yet
+  dash.draw("vm-auto", (el) => {
+    el.replaceChildren();
     const v = dash.data("vermogen"), auto = v.status === "ok" ? [...v.data].filter((r) => r.bron === "api").sort(vmNieuw)[0] : null;
-    if (!auto) return "Wordt automatisch bijgewerkt zodra je Trading 212 koppelt: tandwiel → Trading 212 automatisch bijwerken. Daarvoor draait elk uur een taak op GitHub (privé-repo sync-taken).";
+    const badge = (soort, icoon, kop, tekst) => {
+      const b = document.createElement("span"); b.className = "vm-sync vm-sync-" + soort; b.setAttribute("role", "status");
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", icoon); svg.append(p);
+      const k = document.createElement("b"); k.textContent = kop;
+      b.append(svg, k);
+      const t = document.createElement("span"); t.className = "vm-sync-tekst"; t.textContent = tekst;
+      el.append(b, t);
+    };
+    if (!auto) return badge("uit", "M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "Niet gekoppeld", "Koppel Trading 212 via tandwiel → Trading 212 automatisch bijwerken. Daarna werkt GitHub de stand elk uur bij.");
     const uren = (Date.now() - Date.parse(`${auto.datum}T${auto.tijd || "00:00"}:00`)) / 36e5;
-    return `Automatisch bijgewerkt via GitHub. Laatste stand: ${dKort(auto.datum)}${auto.tijd ? " " + auto.tijd : ""}` + (uren > 3 ? " (ouder dan 3 uur: kijk bij sync-taken → Actions of de taak foutmeldingen geeft)" : "") + ". De koersen hieronder lopen daartussen bij.";
+    const wanneer = `${dKort(auto.datum)}${auto.tijd ? " " + auto.tijd : ""}`;
+    if (uren <= 3) return badge("ok", "M20 6L9 17l-5-5", "Gesynchroniseerd", `Laatste stand ${wanneer}, automatisch via GitHub. De koersen hieronder lopen daartussen bij.`);
+    badge("oud", "M12 8v5M12 16h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", "Niet recent", `Laatste stand ${wanneer}: ouder dan 3 uur. Tik op tandwiel → Nu synchroniseren, of kijk bij sync-taken → Actions of de taak foutmeldingen geeft.`);
   });
   dash.draw("vm-rek-tabel", (tb) => {
     const d = dash.data("rekeningen"); tb.replaceChildren();

@@ -321,3 +321,14 @@ html.app-locked #dash-root, html.app-cover #dash-root { visibility: hidden; }
   #dash-root [data-draw="bespaar-abo"] .fd-table td[colspan] { grid-column: 1 / -1; }
   #dash-root .fd-table .fd-chip { white-space: normal; display: inline-block; max-width: 100%; }
 }
+
+/* Vermogen: sync badge */
+#dash-root [data-draw="vm-auto"] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.vm-sync { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 999px; border: 1px solid currentColor; font-size: var(--cds-font-size-caption); line-height: 1.2; white-space: nowrap; }
+.vm-sync svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.vm-sync b { font-weight: var(--cds-font-weight-medium); }
+.vm-sync-ok { color: var(--color-ok); background: color-mix(in srgb, var(--color-ok) 10%, transparent); }
+.vm-sync-ok svg { background: var(--color-ok); color: var(--color-bg); stroke: var(--color-bg); border-radius: 50%; padding: 3px; stroke-width: 3; }
+.vm-sync-oud { color: var(--color-warn); background: color-mix(in srgb, var(--color-warn) 10%, transparent); }
+.vm-sync-uit { color: var(--color-fg-muted); }
+.vm-sync-tekst { flex: 1 1 14rem; min-width: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); overflow-wrap: anywhere; }
