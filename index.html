@@ -450,7 +450,7 @@
     </header>
     <section class="fd-upload" id="afschrift-toevoegen" aria-label="Afschrift toevoegen">
       <div class="fd-drop" id="dropzone">
-        <span class="fd-sub">CSV van Rabobank (bank, creditcard) of Trading 212</span>
+        <span class="fd-sub">CSV van Rabobank of Trading 212</span>
         <label class="fd-btn fd-btn-small fd-btn-primary" for="csv-input">Afschrift toevoegen</label>
         <input class="fd-file" type="file" id="csv-input" accept=".csv,text/csv" multiple>
       </div>
@@ -460,7 +460,7 @@
 
   <section class="fd-panel" id="leeg" data-show="empty" hidden>
     <h2 style="margin:0;font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium)">Nog geen afschriften</h2>
-    <p class="fd-sub">Voeg via Menu → Afschrift toevoegen een Rabobank-CSV toe. Daarna zie je hier je inkomsten en uitgaven per maand, en je vaste lasten en abonnementen.</p>
+    <p class="fd-sub">Voeg een Rabobank-CSV toe via het tandwiel.</p>
   </section>
 
   <nav class="fd-tabs" role="tablist" aria-label="Weergave" data-show="data">
@@ -472,11 +472,10 @@
 
   <section class="fd-section" id="verbeteringen" role="tabpanel" aria-labelledby="tabknop-verbeteringen" hidden>
     <h2><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>Zuiniger leven</h2>
-    <p class="fd-sub">Gebaseerd op je laatste 3 volledige maanden, vergeleken met de 12 maanden daarvoor. Bedragen zijn wat je per maand zou kunnen besparen; het zijn schattingen, geen garanties.</p>
     <div class="fd-panel fd-kop-tip" data-draw="bespaar-kop" data-source="bespaar"></div>
-    <h3 class="fd-h3">Abonnementen: waar verspil je geld?</h3>
+    <h3 class="fd-h3">Abonnementen</h3>
     <div data-draw="bespaar-abo" data-source="vaste_lasten"></div>
-    <h3 class="fd-h3">Tips op basis van je uitgaven</h3>
+    <h3 class="fd-h3">Tips</h3>
     <div class="fd-tips" data-draw="bespaar-tips" data-source="bespaar"></div>
   </section>
 
@@ -525,7 +524,6 @@
     </div>
   </section>
     <h2><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Alle uitgaven</h2>
-    <p class="fd-sub">Nieuwste bovenaan. Terugbetalingen staan er ook in, als plusbedrag.</p>
     <input class="fd-input fd-input-wide" id="uitg-zoek" type="search" placeholder="Zoek op naam, omschrijving of categorie" aria-label="Zoek in uitgaven">
     <div class="fd-uitg" data-draw="uitg-lijst" data-source="transacties"></div>
     <p class="fd-sub"><button class="fd-btn fd-btn-small" type="button" id="uitg-meer">Toon meer</button></p>
@@ -540,7 +538,7 @@
     <h2><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Beleggingen en spaargeld</h2>
     <div class="fd-cards">
       <div class="fd-card"><span class="fd-label"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-4v4M17 14h.01"/></svg>Totaal vermogen</span><span class="fd-big" data-draw="vm-totaal" data-source="rekeningen vermogen belegd_nu">—</span><span class="fd-delta" data-draw="vm-totaal-sub"></span></div>
-      <div class="fd-card"><span class="fd-label"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 10v8M9 10v8M15 10v8M19 10v8M12 3l9 5H3z"/></svg>Rabobank</span><span class="fd-big" data-draw="vm-rabo" data-source="rekeningen">—</span><span class="fd-delta">saldo volgens je laatste afschrift</span></div>
+      <div class="fd-card"><span class="fd-label"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 10v8M9 10v8M15 10v8M19 10v8M12 3l9 5H3z"/></svg>Rabobank</span><span class="fd-big" data-draw="vm-rabo" data-source="rekeningen">—</span><span class="fd-delta">laatste afschrift</span></div>
       <div class="fd-card"><span class="fd-label"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Trading 212 beleggingen</span><span class="fd-big" data-draw="vm-beleg" data-source="belegd_nu" data-fetchpriority="low">—</span><span class="fd-delta" data-draw="vm-datum"></span></div>
       <div class="fd-card"><span class="fd-label"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20v12H2zM14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM6 12h.01M18 12h.01"/></svg>Trading 212 cash</span><span class="fd-big" data-draw="vm-spaar" data-source="vermogen">—</span><span class="fd-delta" data-draw="vm-rente-sub"></span></div>
     </div>
@@ -579,7 +577,7 @@
     <h3 class="fd-h3">Trading 212: rente, dividend en resultaat</h3>
     <p class="fd-sub" data-draw="t212-tekst"></p>
     <div class="fd-tablewrap"><table class="fd-table" data-source="t212_activiteit" data-row-key="maand"><thead><tr><th data-field="maand">Maand</th><th data-field="rente">Rente</th><th data-field="dividend">Dividend</th><th data-field="resultaat">Resultaat verkopen</th><th data-field="kosten">Kosten</th></tr></thead><tbody data-draw="t212-tabel"></tbody></table></div>
-    <p class="fd-sub">Sleep je Trading 212-export (Geschiedenis → Exporteren, CSV) via Menu → Afschrift toevoegen om dit bij te werken. Dubbele regels worden overgeslagen.</p>
+    <p class="fd-sub">Uit je Trading 212-export (CSV).</p>
 
     <h3 class="fd-h3">Geld van en naar Trading 212</h3>
     <p class="fd-sub" data-draw="vm-stroom-tekst"></p>
@@ -647,7 +645,6 @@
 
   <section class="fd-panel" id="te-beoordelen" data-show="data">
     <h2 style="margin:0;font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium)">Te beoordelen</h2>
-    <p class="fd-sub">Tegenpartijen waarvan de categorie niet zeker is: Claude twijfelde, of geen enkele regel herkende ze. Kies een categorie en sla op; dat geldt voor al hun transacties.</p>
     <div class="fd-tablewrap">
       <table class="fd-table" data-source="transacties">
         <thead><tr><th>Tegenpartij</th><th>Aantal</th><th>Totaal</th><th class="l">Waarom</th><th class="l">Categorie</th><th></th></tr></thead>
@@ -661,9 +658,9 @@
     <h2><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg>Vaste lasten en abonnementen</h2>
     <div class="fd-totals">
       <span><span class="fd-big" data-draw="v-maand" data-source="vaste_totaal" data-field="per_maand" data-row="0">—</span> per maand</span>
-      <span class="fd-sub"><b data-draw="v-jaar" data-source="vaste_totaal" data-field="per_jaar" data-row="0">—</b>&nbsp;per jaar ·&nbsp;<b data-draw="v-abo" data-source="vaste_totaal" data-field="abonnementen" data-row="0">—</b>&nbsp;daarvan aan abonnementen, telefoon en internet ·&nbsp;<b data-draw="v-n" data-source="vaste_totaal" data-field="aantal" data-row="0">—</b>&nbsp;posten</span>
+      <span class="fd-sub"><b data-draw="v-jaar" data-source="vaste_totaal" data-field="per_jaar" data-row="0">—</b>&nbsp;per jaar ·&nbsp;<b data-draw="v-n" data-source="vaste_totaal" data-field="aantal" data-row="0">—</b>&nbsp;posten</span>
     </div>
-    <p class="fd-sub">Automatisch herkend: betalingen aan dezelfde partij met een vast ritme en een ongeveer gelijk bedrag. Klik op een regel om de categorie aan te passen.</p>
+    
     <div class="fd-tablewrap">
       <table class="fd-table" data-source="vaste_lasten" data-row-key="sleutel">
         <thead><tr><th data-field="tegenpartij">Tegenpartij</th><th class="l" data-field="status">Status</th><th class="l" data-field="categorie">Categorie</th><th class="l" data-field="frequentie">Ritme</th><th data-field="bedrag">Bedrag</th><th data-field="per_maand">Per maand</th><th data-field="volgende">Verwacht</th><th class="l">Extra info</th><th></th></tr></thead>
@@ -671,8 +668,8 @@
       </table>
     </div>
     <p class="fd-sub" data-draw="verborgen-info"></p>
-    <h3 class="fd-h3" id="verwacht-kop">Verwachte afschrijvingen, komende 2 maanden</h3>
-    <p class="fd-sub"><b data-draw="verwacht-tot" data-source="verwacht">—</b> aan vaste lasten en abonnementen. Data zijn geschat op het ritme van eerdere betalingen.</p>
+    <h3 class="fd-h3" id="verwacht-kop">Komende 2 maanden</h3>
+    <p class="fd-sub"><b data-draw="verwacht-tot" data-source="verwacht">—</b> verwacht</p>
     <div class="fd-tablewrap">
       <table class="fd-table" data-source="verwacht">
         <thead><tr><th data-field="datum">Rond</th><th class="l" data-field="naam">Wat</th><th class="l" data-field="categorie">Categorie</th><th data-field="bedrag">Bedrag</th><th class="l" data-field="opmerking">Opmerking</th></tr></thead>
@@ -682,20 +679,20 @@
   </section>
 
   <section class="fd-section" id="per-maand" data-show="data">
-    <h2><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15v2M11 11v6M15 7v10M19 12v5"/></svg>Inkomsten en uitgaven per maand, laatste 24 maanden</h2>
-    <p class="fd-sub"><span class="fd-key"><span class="fd-sw" data-swatch="0"></span>Inkomsten</span><span class="fd-key"><span class="fd-sw" data-swatch="1"></span>Uitgaven</span><span>Overboekingen naar eigen rekeningen en sparen tellen niet mee.</span></p>
+    <h2><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15v2M11 11v6M15 7v10M19 12v5"/></svg>Inkomsten en uitgaven</h2>
+    <p class="fd-sub"><span class="fd-key"><span class="fd-sw" data-swatch="0"></span>Inkomsten</span><span class="fd-key"><span class="fd-sw" data-swatch="1"></span>Uitgaven</span></p>
     <div class="fd-chart" id="grafiek-maanden" data-draw="maanden" data-source="maanden"></div>
   </section>
 
   <div class="fd-split" data-show="data">
     <section class="fd-section" id="per-categorie">
       <h2><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11l2-8H6.2M9 20h.01M18 20h.01"/></svg>Uitgaven per categorie, <span data-draw="k-maand">—</span></h2>
-      <p class="fd-sub"><span class="fd-key"><span class="fd-sw" data-swatch="1"></span>Per maand in de gekozen periode</span><span class="fd-key"><span class="fd-sw fd-sw-line"></span>Maandgemiddelde</span></p>
+      <p class="fd-sub"><span class="fd-key"><span class="fd-sw" data-swatch="1"></span>Deze periode</span><span class="fd-key"><span class="fd-sw fd-sw-line"></span>Gemiddeld</span></p>
       <div class="fd-chart fd-chart-cat" id="grafiek-categorieen" data-draw="cats" data-source="categorieen"></div>
     </section>
     <section class="fd-section" id="tabel-categorieen">
       <h2><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Afwijking van het gemiddelde</h2>
-      <p class="fd-sub">In oranje: meer uitgegeven dan gemiddeld.</p>
+      <p class="fd-sub">Oranje: boven gemiddeld.</p>
       <div class="fd-tablewrap">
         <table class="fd-table" data-source="categorieen" data-row-key="categorie">
           <thead><tr><th data-field="categorie">Categorie</th><th data-field="laatste">Per maand</th><th data-field="gemiddeld">Gemiddeld</th><th data-field="verschil">Verschil</th></tr></thead>
@@ -707,7 +704,6 @@
 
   <section class="fd-section" id="reizen" data-show="data">
     <h2><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>Reizen</h2>
-    <p class="fd-sub">Per reis alles wat je eraan uitgaf: vooraf (vluchten, verblijf, Tikkies), ter plekke, en wat je na afloop terugkreeg. Klik op een reis voor de details.</p>
     <div class="fd-tablewrap">
       <table class="fd-table" data-source="reizen" data-row-key="id">
         <thead><tr><th data-field="naam">Reis</th><th class="l" data-field="van">Periode</th><th data-field="dagen">Dagen</th><th data-field="vooraf">Vooraf</th><th data-field="ter_plekke">Ter plekke</th><th data-field="terug">Terug</th><th data-field="totaal">Totaal</th><th data-field="per_dag">Per dag</th></tr></thead>
@@ -756,21 +752,6 @@
   </section>
 
   </div>
-
-  <details id="hoe-het-werkt">
-    <summary>Hoe het werkt</summary>
-    <ul>
-      <li>Categorieën worden bepaald op naam van de tegenpartij en omschrijving (bijvoorbeeld Albert Heijn → Boodschappen). Een aanpassing van jou gaat altijd voor.</li>
-      <li>Overboekingen tussen rekeningen die in je CSV's voorkomen, en Rabobank-code tb, tellen als Eigen rekening en niet als uitgave.</li>
-      <li>Saldo is inkomsten min uitgaven. Spaarquote is saldo gedeeld door inkomsten. De kerncijfers gaan over de laatste volledige maand in je afschriften.</li>
-      <li>Rekeningen met een eigen regel (in je instellingen) tellen zoals je hebt ingesteld, bijvoorbeeld als salaris.</li>
-      <li>Reizen: alle betalingen tussen de eerste en laatste dag die in het buitenland, op de creditcard of onder Vakantie en reizen vielen, plus wat je zelf toevoegt. Abonnementen tellen niet mee.</li>
-      <li>Tikkies en betaalverzoeken, betaald én ontvangen, staan samen in één categorie, zodat terugbetalingen je uitgaven verlagen in plaats van als inkomen te tellen.</li>
-      <li>Vaste lasten (laatste 400 dagen): minstens drie betalingen per maand-ritme (twee per kwartaal of jaar), bedragen binnen 35% van elkaar. Boodschappen, uit eten, winkelen en contant geld tellen niet mee. "Gestopt?" betekent dat de laatste betaling langer geleden is dan het ritme doet verwachten.</li>
-    </ul>
-    <p><button class="fd-btn fd-btn-small fd-btn-danger" type="button" id="wis-start">Alle afschriften wissen</button></p>
-    <p id="wis-bevestig" hidden>Alle opgeslagen transacties worden verwijderd. Je categorie-aanpassingen blijven bewaard. <button class="fd-btn fd-btn-small fd-btn-danger" type="button" id="wis-ja">Ja, wis alles</button> <button class="fd-btn fd-btn-small" type="button" id="wis-nee">Annuleren</button></p>
-  </details>
 </div>
 
   <dialog class="app-drawer" id="app-menu" aria-label="Menu">
@@ -784,7 +765,7 @@
     <div class="app-settings" id="app-instellingen">
     <p class="app-h">Weergave</p>
     <div class="app-row">
-      <label for="app-thema">Licht of donker (geldt voor dit toestel)</label>
+      <label for="app-thema">Thema</label>
       <select id="app-thema"><option value="light">Licht</option><option value="auto">Automatisch (volgt je toestel)</option><option value="dark">Donker</option></select>
     </div>
     <p class="app-h">Pincode</p>
@@ -795,19 +776,18 @@
       <button type="button" class="fd-btn fd-btn-danger" id="app-pin-uit" hidden>Pincode uitzetten</button>
     </div>
     <div class="app-row" id="app-pin-na-rij" hidden style="margin-top:8px">
-      <label for="app-pin-na">Opnieuw vragen nadat je de app hebt weggeschakeld</label>
+      <label for="app-pin-na">Vergrendelen na wegschakelen</label>
       <select id="app-pin-na"><option value="0">Meteen</option><option value="1">Na 1 minuut</option><option value="5">Na 5 minuten</option><option value="15">Na 15 minuten</option></select>
-      <p class="app-status">Laat je de app open staan zonder hem te gebruiken, dan vergrendelt hij na 5 minuten (of na de tijd hierboven als die langer is).</p>
     </div>
     <form id="app-form" autocomplete="off">
       <p class="app-h">Live koersen</p>
-      <label for="app-av">Alpha Vantage API-sleutel (gratis via alphavantage.co)</label>
+      <label for="app-av">Alpha Vantage-sleutel (koersen)</label>
       <input type="password" id="app-av" spellcheck="false">
       <div class="app-btns"><button type="button" class="fd-btn fd-btn-small" id="app-koers-nu">Koersen nu ophalen</button></div>
-      <p class="app-h">Synchronisatie tussen pc en telefoon</p>
-      <label for="app-gh">GitHub-token met alleen het recht Gists (lezen en schrijven)</label>
+      <p class="app-h">Synchronisatie</p>
+      <label for="app-gh">GitHub-token (alleen Gists)</label>
       <input type="password" id="app-gh" spellcheck="false">
-      <label for="app-pass">Sync-wachtwoord (minstens 10 tekens, op elk toestel hetzelfde; niemand anders kan je gegevens lezen)</label>
+      <label for="app-pass">Sync-wachtwoord (min. 10 tekens, overal hetzelfde)</label>
       <input type="password" id="app-pass" spellcheck="false">
       <div class="app-btns">
         <button type="submit" class="fd-btn fd-btn-primary">Opslaan op dit toestel</button>
@@ -818,23 +798,22 @@
     </form>
     <form id="app-pw-form" autocomplete="off">
       <p class="app-h">Sync-wachtwoord wijzigen</p>
-      <p class="app-status">Je gegevens in de Gist worden opnieuw versleuteld met het nieuwe wachtwoord. Vul het daarna op je andere toestel in bij Sync-wachtwoord.</p>
       <label for="app-pw-oud">Huidig sync-wachtwoord</label>
       <input type="password" id="app-pw-oud" spellcheck="false" autocomplete="current-password">
-      <label for="app-pw-nieuw">Nieuw sync-wachtwoord (minstens 10 tekens)</label>
+      <label for="app-pw-nieuw">Nieuw wachtwoord</label>
       <input type="password" id="app-pw-nieuw" spellcheck="false" autocomplete="new-password">
-      <label for="app-pw-nieuw2">Nieuw sync-wachtwoord nog een keer</label>
+      <label for="app-pw-nieuw2">Herhaal nieuw wachtwoord</label>
       <input type="password" id="app-pw-nieuw2" spellcheck="false" autocomplete="new-password">
       <div class="app-btns"><button type="submit" class="fd-btn">Wachtwoord wijzigen</button></div>
       <p class="app-status" id="app-pw-status" aria-live="polite"></p>
     </form>
-    <p class="app-h">Trading 212 automatisch bijwerken</p>
-    <p class="app-status">GitHub leest elk uur je Trading 212-stand uit (taak <b>Bijwerken</b> in je privé-repo <b>sync-taken</b>, met een sleutel die alleen mag lezen) en zet die versleuteld in je Gist. De app neemt hem over bij het synchroniseren. De taak krijgt alleen deze koppelcode: daarmee kan hij een stand wegzetten, maar je andere gegevens niet lezen.</p>
-    <div class="app-btns"><a class="fd-btn" href="https://github.com/samvdtillaart14/sync-taken/actions/workflows/bijwerken.yml" target="_blank" rel="noopener noreferrer">Nu bijwerken (op GitHub: Run workflow)</a></div>
+    <p class="app-h">Trading 212</p>
+    <p class="app-status">Elk uur via GitHub (sync-taken).</p>
+    <div class="app-btns"><a class="fd-btn" href="https://github.com/samvdtillaart14/sync-taken/actions/workflows/bijwerken.yml" target="_blank" rel="noopener noreferrer">Nu bijwerken</a></div>
     <div class="app-btns">
       <button type="button" class="fd-btn" id="app-t212-code">Koppelcode tonen</button>
       <button type="button" class="fd-btn" id="app-t212-kopie" hidden>Kopiëren</button>
-      <button type="button" class="fd-btn fd-btn-danger" id="app-t212-nieuw" hidden>Nieuwe koppelcode (oude werkt niet meer)</button>
+      <button type="button" class="fd-btn fd-btn-danger" id="app-t212-nieuw" hidden>Nieuwe koppelcode</button>
     </div>
     <textarea id="app-t212-veld" readonly rows="4" spellcheck="false" hidden style="width:100%;font:12px/1.4 ui-monospace,Consolas,monospace;word-break:break-all"></textarea>
     <p class="app-status" id="app-t212-status" aria-live="polite"></p>

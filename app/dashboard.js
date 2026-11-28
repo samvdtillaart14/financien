@@ -427,22 +427,22 @@
       const VRIJ = ["Uitgaan", "Uit eten", "Winkelen", "Elektronica en hobby", "Boodschappen", "Vervoer", "Vrije tijd", "Kapper en verzorging", "Sport"];
       for (const c of VRIJ) {
         const nu = perMaand((t) => t.categorie === c && in3(t), 3), was = perMaand((t) => t.categorie === c && inVoor(t), 12);
-        if (nu - was > 20) rows.push({ id: "stijging-" + c, soort: "categorie", titel: `${c} is gestegen`, uitleg: `De laatste 3 maanden gaf je gemiddeld € ${Math.round(nu)} per maand uit aan ${c.toLowerCase()}, tegen € ${Math.round(was)} in het jaar daarvoor. Terug naar je oude niveau scheelt dit per maand.`, besparing: r2(nu - was), cat: c, nu, was });
+        if (nu - was > 20) rows.push({ id: "stijging-" + c, soort: "categorie", titel: `${c} is gestegen`, uitleg: `Nu € ${Math.round(nu)}/mnd, eerder € ${Math.round(was)}/mnd.`, besparing: r2(nu - was), cat: c, nu, was });
       }
       // 2. Going out & eating out: 20% less
       const horeca = perMaand((t) => (t.categorie === "Uitgaan" || t.categorie === "Uit eten") && in3(t), 3);
-      if (horeca > 50 && !rows.some((r) => r.cat === "Uitgaan" || r.cat === "Uit eten")) rows.push({ id: "horeca", soort: "gewoonte", titel: "Uitgaan en uit eten", uitleg: `Je geeft gemiddeld € ${Math.round(horeca)} per maand uit aan uitgaan en uit eten. Een vijfde minder (bijvoorbeeld eerst thuis indrinken of één avond per maand overslaan) scheelt dit per maand.`, besparing: r2(horeca * 0.2), cat: "Uitgaan", nu: horeca, was: null });
+      if (horeca > 50 && !rows.some((r) => r.cat === "Uitgaan" || r.cat === "Uit eten")) rows.push({ id: "horeca", soort: "gewoonte", titel: "Uitgaan en uit eten", uitleg: `€ ${Math.round(horeca)}/mnd. Bespaar bij een vijfde minder:`, besparing: r2(horeca * 0.2), cat: "Uitgaan", nu: horeca, was: null });
       // 3. Delivery and taxi
       const bezorg = perMaand((t) => /uber|thuisbezorgd|deliveroo|taxi|bolt/i.test(t.tegenpartij) && in3(t) && t.categorie !== "Vakantie en reizen", 3);
-      if (bezorg > 15) rows.push({ id: "bezorging", soort: "gewoonte", titel: "Bezorging en taxi", uitleg: `Uber, Uber Eats, Thuisbezorgd en taxi kosten je gemiddeld € ${Math.round(bezorg)} per maand. De helft daarvan zelf koken of fietsen scheelt dit per maand.`, besparing: r2(bezorg / 2), cat: "", zoek: "uber", nu: bezorg, was: null });
+      if (bezorg > 15) rows.push({ id: "bezorging", soort: "gewoonte", titel: "Bezorging en taxi", uitleg: `€ ${Math.round(bezorg)}/mnd. Bespaar bij de helft minder:`, besparing: r2(bezorg / 2), cat: "", zoek: "uber", nu: bezorg, was: null });
       // 4. Small purchases
       const klein = uit.filter((t) => in3(t) && t.bedrag > -10 && t.bedrag < 0 && ["Uitgaan", "Uit eten", "Boodschappen", "Winkelen"].includes(t.categorie));
       const kleinPm = r2(-klein.reduce((s, t) => s + t.bedrag, 0) / 3);
-      if (kleinPm > 30) rows.push({ id: "klein", soort: "gewoonte", titel: "Kleine aankopen tellen op", uitleg: `${Math.round(klein.length / 3)} keer per maand betaal je minder dan € 10 voor een drankje, snack of kleinigheid: samen € ${Math.round(kleinPm)} per maand. Een derde minder scheelt dit per maand.`, besparing: r2(kleinPm / 3), cat: "", nu: kleinPm, was: null });
+      if (kleinPm > 30) rows.push({ id: "klein", soort: "gewoonte", titel: "Kleine aankopen tellen op", uitleg: `${Math.round(klein.length / 3)}× per maand onder € 10: € ${Math.round(kleinPm)}/mnd.`, besparing: r2(kleinPm / 3), cat: "", nu: kleinPm, was: null });
       // 5. Bank and exchange costs (last 12 months)
       const kostenTx = transacties.filter((t) => t.datum >= terug(eindOffset + 11) && /koersopslag|kosten geldautomaat|kosten \(extra\)|^kosten$/i.test(t.tegenpartij + " " + (t.omschrijving || "").slice(0, 20)) && t.bedrag < 0);
       const kosten = r2(-kostenTx.reduce((s, t) => s + t.bedrag, 0) / 12);
-      if (kosten > 1) rows.push({ id: "bankkosten", soort: "kosten", titel: "Bank- en koerskosten", uitleg: `Koersopslag, geldautomaatkosten en extra kaartkosten kostten je het afgelopen jaar € ${Math.round(kosten * 12)}. Met een betaalpas of creditcard zonder koersopslag in het buitenland vervalt het grootste deel.`, besparing: kosten, cat: "", zoek: "kosten", nu: kosten, was: null });
+      if (kosten > 1) rows.push({ id: "bankkosten", soort: "kosten", titel: "Bank- en koerskosten", uitleg: `€ ${Math.round(kosten * 12)} per jaar. Gebruik in het buitenland een pas zonder koersopslag.`, besparing: kosten, cat: "", zoek: "kosten", nu: kosten, was: null });
       return rows.sort((a, b) => b.besparing - a.besparing);
     }
   });
@@ -892,7 +892,7 @@
     const d = dash.data("vaste_lasten");
     tb.replaceChildren();
     const rows = d.status === "ok" ? d.data.filter((r) => !r.verborgen) : [];
-    if (!rows.length) return tableMsg(tb, 9, d, "Nog geen vaste lasten herkend. Daarvoor zijn afschriften van minstens drie maanden nodig.");
+    if (!rows.length) return tableMsg(tb, 9, d, "Nog geen vaste lasten (minstens 3 maanden nodig).");
     const vandaag = new Date().toISOString().slice(0, 10);
     const over7 = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
     const isGestopt = (r) => r.status === "gestopt" || r.status === "opgezegd";
@@ -1182,7 +1182,7 @@
   dash.draw("reizen-tabel", (tb) => {
     const d = dash.data("reizen");
     tb.replaceChildren();
-    if (d.status !== "ok" || !d.data.length) return tableMsg(tb, 8, d, "Nog geen reizen. Voeg er hieronder een toe, of kies een van de gevonden reizen.");
+    if (d.status !== "ok" || !d.data.length) return tableMsg(tb, 8, d, "Nog geen reizen.");
     for (const r of d.data) {
       const tr = tb.insertRow();
       tr.dataset.key = encodeURIComponent(r.id);
@@ -1342,7 +1342,7 @@
     const big = document.createElement("span"); big.className = "fd-big"; big.textContent = eur(tot); p1.append(big);
     p1.append(" per maand, of " + eur(tot * 12) + " per jaar.");
     const p2 = document.createElement("p"); p2.className = "fd-sub";
-    p2.textContent = saldo < 0 ? `De laatste maanden gaf je gemiddeld ${eur(-saldo)} per maand meer uit dan er binnenkwam. Met deze tips kom je ${tot >= -saldo ? "weer uit de min" : eur(-saldo - tot) + " per maand dichter bij quitte"}.` : `De laatste maanden hield je gemiddeld ${eur(saldo)} per maand over. Met deze tips wordt dat ${eur(saldo + tot)}.`;
+    p2.textContent = saldo < 0 ? `Nu ${eur(-saldo)}/mnd tekort; met deze tips ${tot >= -saldo ? "uit de min" : eur(-saldo - tot) + " tekort"}.` : `Nu ${eur(saldo)}/mnd over; met deze tips ${eur(saldo + tot)}.`;
     el.append(p1, p2);
   });
 
@@ -1371,7 +1371,7 @@
     if (!abo.length) { const p = document.createElement("p"); p.className = "fd-empty"; p.textContent = "Geen lopende abonnementen gevonden."; return el.append(p); }
     const tot = abo.reduce((s, r) => s + r.per_maand, 0);
     const intro = document.createElement("p"); intro.className = "fd-sub";
-    intro.textContent = `Je hebt ${abo.length} lopende abonnementen: samen ${eur2(tot)} per maand, ${eur(tot * 12)} per jaar. Stel jezelf per abonnement de vraag: heb ik dit de afgelopen maand echt gebruikt?`;
+    intro.textContent = `${abo.length} lopend: ${eur2(tot)}/mnd, ${eur(tot * 12)}/jaar.`;
     el.append(intro);
     const wrap = document.createElement("div"); wrap.className = "fd-tablewrap";
     const tbl = document.createElement("table"); tbl.className = "fd-table";
@@ -1386,8 +1386,8 @@
       tr.insertCell().textContent = eur(r.per_maand * 12);
       const s = tr.insertCell(); s.className = "l fd-wrap";
       const chip = (txt, cls) => { const c = document.createElement("span"); c.className = "fd-chip " + cls; c.textContent = txt; s.append(c); };
-      if (r.stijging > 0) chip(`${eur2(r.stijging)} duurder geworden: vergelijk of stap over`, "fd-chip-bad");
-      if (streaming.length > 1 && streaming.includes(r)) chip("Meerdere streamingdiensten: neem er één tegelijk", "fd-chip-warn");
+      if (r.stijging > 0) chip(`+${eur2(r.stijging)} duurder`, "fd-chip-bad");
+      if (streaming.length > 1 && streaming.includes(r)) chip("Dubbele streaming", "fd-chip-warn");
       if (r.per_maand * 12 > 200 && !(r.stijging > 0)) chip("Groot bedrag per jaar: nog nodig?", "fd-chip-muted");
     }
     wrap.append(tbl); el.append(wrap);
@@ -1435,7 +1435,7 @@
   };
   vmText("vm-beleg", () => { const v = belegdNu(); return v == null ? null : eur(v); });
   vmText("vm-spaar", () => { const s2 = spaarSchatting(); return s2 ? eur2(s2.nu) : null; });
-  vmText("vm-rente-sub", () => { const s2 = spaarSchatting(); if (!s2) return "nog geen stand"; if (!s2.dagen) return `stand van ${dKort(s2.datum)} · ± ${eur2(s2.pm)} rente per maand (${NL.format(".2f")(s2.r * 100)}% p.j.)`; return `${eur2(s2.basis)} op ${dKort(s2.datum)} + ${eur2(s2.rente)} rente (${NL.format(".2f")(s2.r * 100)}% p.j.) · ± ${eur2(s2.pm)} per maand`; });
+  vmText("vm-rente-sub", () => { const s2 = spaarSchatting(); if (!s2) return "nog geen stand"; if (!s2.dagen) return `± ${eur2(s2.pm)} rente/mnd`; return `incl. ${eur2(s2.rente)} rente sinds ${dKort(s2.datum)}`; });
   dash.onData(() => { const i = document.querySelector("#vm-rente-in"); if (i && document.activeElement !== i) i.value = String(renteNu()); });
   vmText("vm-datum", () => {
     const l = vmLaatste(); if (!l) return "nog niet ingevuld";
@@ -1443,18 +1443,18 @@
     if (!parseJ(l.posities)) return `ingevuld op ${dKort(l.datum)}${l.tijd ? " " + l.tijd : ""}`;
     if (l.bron === "api" && !i.live.length) return `automatisch, ${dKort(l.datum)}${l.tijd ? " " + l.tijd : ""}`;
     if (!i.live.length) return "stand van " + dKort(l.datum) + (i.k.status === "loading" ? " · koersen laden…" : "");
-    return `stand ${dKort(l.datum)} bijgewerkt met koersen van ${dKort(i.datum)} (${signed(belegdNu() - (Number(l.beleggingen) || 0), eur)})`;
+    return `${signed(belegdNu() - (Number(l.beleggingen) || 0), eur)} sinds stand`;
   });
   vmText("vm-koers-status", () => {
     const i = koersInfo();
-    if (i.k.nokey) return "Vul onderaan bij App-instellingen je gratis Alpha Vantage-sleutel in voor live koersen; tot dan tellen de waarden van je laatste stand.";
+    if (i.k.nokey) return "";
     if (i.k.status === "loading" || i.k.refreshing) return "Koersen ophalen bij Alpha Vantage (± 20 seconden)…";
-    if (i.k.status === "connect") return "Verbind Alpha Vantage om koersen te zien; tot dan tellen de waarden van je laatste stand.";
-    if (i.k.status === "declined") return "Alpha Vantage staat uit voor dit dashboard; de waarden van je laatste stand blijven staan.";
+    if (i.k.status === "connect") return "";
+    if (i.k.status === "declined") return "";
     if (i.k.status === "error") return "Koersen niet opgehaald: " + (i.k.message || "onbekende fout") + ". De waarden van je laatste stand blijven staan.";
     if (i.k.status !== "ok") return "";
     const mis = i.fondsen.length - i.live.length;
-    return `Koersen van Alpha Vantage, slotkoers of laatste koers van ${dKort(i.datum)}: ${i.live.length} van ${i.fondsen.length} fondsen bijgewerkt` + (mis > 0 ? ` (${mis} zonder koers, die tellen met de stand${i.fouten.length && /limit|rate|requests per day/i.test(i.fouten[0].fout) ? "; daglimiet van 25 aanvragen bereikt" : ""})` : "") + ". Gratis sleutel: één keer verversen kost 13 van je 25 aanvragen per dag.";
+    return `Koersen ${dKort(i.datum)}: ${i.live.length}/${i.fondsen.length}` + (mis > 0 && i.fouten.length && /limit|rate|requests per day/i.test(i.fouten[0].fout) ? " (daglimiet bereikt)" : "");
   });
   document.querySelectorAll("#vm-koers-ververs").forEach((b) => b.addEventListener("click", () => dash.refresh("koersen")));
   vmText("vm-totaal", () => { const t = raboTotaal(), b = belegdNu(), s2 = spaarSchatting(); return t == null ? null : eur(t + (b || 0) + (s2 ? s2.nu : 0)); });
@@ -1472,11 +1472,11 @@
       const t = document.createElement("span"); t.className = "vm-sync-tekst"; t.textContent = tekst;
       el.append(b, t);
     };
-    if (!auto) return badge("uit", "M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "Niet gekoppeld", "Koppel Trading 212 via tandwiel → Trading 212 automatisch bijwerken. Daarna werkt GitHub de stand elk uur bij.");
+    if (!auto) return badge("uit", "M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "Niet gekoppeld", "Koppel via het tandwiel.");
     const uren = (Date.now() - Date.parse(`${auto.datum}T${auto.tijd || "00:00"}:00`)) / 36e5;
     const wanneer = `${dKort(auto.datum)}${auto.tijd ? " " + auto.tijd : ""}`;
-    if (uren <= 3) return badge("ok", "M20 6L9 17l-5-5", "Gesynchroniseerd", `Laatste stand ${wanneer}, automatisch via GitHub. De koersen hieronder lopen daartussen bij.`);
-    badge("oud", "M12 8v5M12 16h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", "Niet recent", `Laatste stand ${wanneer}: ouder dan 3 uur. Tik op tandwiel → Nu synchroniseren, of kijk bij sync-taken → Actions of de taak foutmeldingen geeft.`);
+    if (uren <= 3) return badge("ok", "M20 6L9 17l-5-5", "Gesynchroniseerd", `${wanneer}`);
+    badge("oud", "M12 8v5M12 16h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", "Niet recent", `${wanneer}`);
   });
   dash.draw("vm-rek-tabel", (tb) => {
     const d = dash.data("rekeningen"); tb.replaceChildren();
@@ -1504,7 +1504,7 @@
   }
   const lokaal = (b, minuten) => { const d = new Date(); const ref = new Intl.DateTimeFormat("en-US", { timeZone: b.tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d); const nu = Number(ref.find((p) => p.type === "hour").value) * 60 + Number(ref.find((p) => p.type === "minute").value); const t = new Date(d.getTime() + (minuten - nu) * 60000); return t.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }); };
   dash.draw("vm-markt", {
-    mount(el) { const tick = () => { el.replaceChildren(); const nu = new Date(); BEURZEN.forEach((b) => { const st = beursStatus(b, nu); const c = document.createElement("span"); c.className = "fd-chip " + (st === "open" ? "fd-chip-warn" : "fd-chip-muted"); c.textContent = `${b.naam}: ${st} (${lokaal(b, b.open)}–${lokaal(b, b.dicht)} jouw tijd)`; el.append(c, " "); }); }; tick(); return setInterval(tick, 60000); },
+    mount(el) { const tick = () => { el.replaceChildren(); const nu = new Date(); BEURZEN.forEach((b) => { const st = beursStatus(b, nu); const c = document.createElement("span"); c.className = "fd-chip " + (st === "open" ? "fd-chip-warn" : "fd-chip-muted"); c.textContent = `${b.naam.split(" (")[0].replace("Amerikaanse beurs", "VS").replace("Europese beurs", "EU")}: ${st}`; el.append(c, " "); }); }; tick(); return setInterval(tick, 60000); },
     update() {},
     unmount(el, t) { clearInterval(t); }
   });
@@ -1514,8 +1514,8 @@
     let markt = "";
     if (l.tijd) { const m = new Date(`${l.datum}T${l.tijd}:00`); const us = beursStatus(BEURZEN[0], m), eu = beursStatus(BEURZEN[1], m); markt = ` (toen: Amerikaanse beurs ${us}, Europese beurs ${eu}; ${us === "open" ? "koersen waren nog niet definitief voor die dag" : "slotkoersen van die dag"})`; }
     const open = (parseJ(l.orders) || []).filter((o) => o.status === "open");
-    const ordTxt = open.length ? " Openstaande orders: " + open.map((o) => `${o.soort.toLowerCase()} ${o.naam} voor ${eur(o.bedrag)} (geplaatst ${dKort(o.datum)}, wordt uitgevoerd zodra de beurs opent)`).join("; ") + "." : "";
-    el.textContent = `Stand ${dKort(l.datum)}${l.tijd ? " " + l.tijd : ""}${markt}: accountwaarde ${eur2(x.waarde)}, waarvan ${eur2(l.beleggingen)} belegd en ${eur2(l.spaargeld)} cash. Totaal rendement ${signed(x.rendement, eur2)} (${NL.format(".1f")(x.rendement_pct)}%) op ${eur2(x.netto_stortingen)} netto stortingen.` + (x.autoinvest ? ` AutoInvest: ${x.autoinvest}.` : "") + ordTxt;
+    const ordTxt = open.length ? " · Open orders: " + open.map((o) => `${o.soort.toLowerCase()} ${o.naam} ${eur(o.bedrag)}`).join(", ") : "";
+    el.textContent = `Rendement ${signed(x.rendement, eur2)} (${NL.format(".1f")(x.rendement_pct)}%)` + ordTxt;
   });
   const VERD_KLEUR = { Aandeel: "var(--fd-verd-aandeel)", ETF: "var(--fd-verd-etf)" };
   document.querySelectorAll(".fd").forEach((el) => { el.style.setProperty("--fd-verd-aandeel", dash.colors[0]); el.style.setProperty("--fd-verd-etf", dash.colors[1] || dash.colors[0]); });
@@ -1526,7 +1526,7 @@
     if (d.status !== "ok" || !d.data.length) { el.textContent = d.status === "error" ? "Verdeling niet beschikbaar: de posities konden niet worden geladen." : "—"; return; }
     const top = d.data.slice(0, 3), top3 = top.reduce((s, r) => s + r.aandeel_pct, 0);
     const los = d.data.filter((r) => r.soort === "Aandeel").reduce((s, r) => s + r.aandeel_pct, 0);
-    el.textContent = `Je grootste posities zijn ${top.map((r) => `${r.bedrijf} (${pct1(r.aandeel_pct)}%)`).join(", ")}: samen ${pct1(top3)}%. ${pct1(los)}% zit in losse aandelen, ${pct1(100 - los)}% in ETF's.`;
+    el.textContent = `${pct1(los)}% losse aandelen, ${pct1(100 - los)}% ETF's.`;
   });
   dash.draw("verd-split", (el) => {
     const d = dash.data("verdeling"); el.replaceChildren();
@@ -1582,7 +1582,7 @@
     if (d.status !== "ok" || !d.data.length) { el.textContent = ""; return; }
     const som = (k) => d.data.reduce((s, r) => s + r[k], 0);
     const sch = t212Schatting();
-    el.textContent = `Sinds ${mLong(d.data[d.data.length - 1].maand)} kreeg je ${eur2(som("rente"))} rente en ${eur2(som("dividend"))} dividend; met verkopen boekte je ${signed(som("resultaat"), eur2)} resultaat, en je betaalde ${eur2(som("kosten"))} wissel- en stortingskosten.` + (sch ? ` Op ${dKort(sch.dag)} kreeg je ${eur2(sch.rente)} rente per dag: bij ${NL.format(".2f")(renteNu())}% komt dat neer op ongeveer ${eur(sch.saldo)} cash.` : "");
+    el.textContent = `Totaal: ${eur2(som("rente"))} rente, ${eur2(som("dividend"))} dividend, ${signed(som("resultaat"), eur2)} resultaat, ${eur2(som("kosten"))} kosten.`;
   });
   dash.draw("vm-stroom-tabel", (tb) => {
     const d = dash.data("t212_stromen"); tb.replaceChildren();
@@ -1593,7 +1593,7 @@
     const d = dash.data("t212_stromen");
     if (d.status !== "ok" || !d.data.length) { el.textContent = ""; return; }
     const netto = d.data.reduce((s, r) => s + r.netto, 0), naar = d.data.reduce((s, r) => s + r.naar, 0), van = d.data.reduce((s, r) => s + r.van, 0);
-    el.textContent = `In je afschriften maakte je ${eur(naar)} naar Trading 212 over en kwam er ${eur(van)} terug: netto ${netto >= 0 ? "haalde je " + eur(netto) + " uit" : "zette je " + eur(-netto) + " op"} Trading 212. Opnames tellen in de rest van het dashboard niet als inkomen.`;
+    el.textContent = `Netto ${netto >= 0 ? eur(netto) + " opgenomen" : eur(-netto) + " gestort"}.`;
   });
   document.querySelectorAll("#vm-rente-form").forEach((f) => f.addEventListener("submit", (ev) => {
     ev.preventDefault();
@@ -1689,7 +1689,7 @@
     const r = o.rows.find((x) => x.maand === kies);
     const plus = o.rows.filter((x) => x.saldo > 0).length;
     const b = document.createElement("b"); b.dataset.source = "maanden"; b.dataset.field = "saldo"; b.dataset.where = "maand=" + r.maand; b.textContent = signed(r.saldo);
-    el.append(`${mLong(r.maand)}: `, b, r.saldo >= 0 ? " over" : " tekort", ` · in ${plus} van de ${o.rows.length} maanden hield je geld over`);
+    el.append(`${mLong(r.maand)}: `, b, r.saldo >= 0 ? " over" : " tekort", ` · ${plus}/${o.rows.length} maanden over`);
   });
   const oogVermogen = () => {
     const t = dash.data("rekeningen"), v = dash.data("vermogen");
@@ -2008,10 +2008,10 @@
     if (rows === null) return;
     if (!rows.length) {
       const m = document.createElement("p"); m.className = "fd-sub";
-      m.textContent = FIN.pasSoort === "inkomsten" ? (FIN.pas === "t212" ? "Nog geen stortingen, rente of dividend gevonden. Die komen uit je Trading 212-export (CSV)." : "Geen inkomsten op deze pas gevonden.")
-        : FIN.pas === "t212" ? "Nog geen kaartbetalingen van Trading 212. Voeg je Trading 212-export toe (CSV) met Afschrift toevoegen."
-        : FIN.pas === "credit" ? "Nog geen creditcardtransacties. Voeg de creditcard-CSV van Rabobank toe met Afschrift toevoegen."
-        : "Nog geen transacties van je betaalrekening. Voeg een Rabobank-CSV toe met Afschrift toevoegen.";
+      m.textContent = FIN.pasSoort === "inkomsten" ? (FIN.pas === "t212" ? "Nog geen inkomsten." : "Geen inkomsten op deze pas gevonden.")
+        : FIN.pas === "t212" ? "Nog geen kaartbetalingen."
+        : FIN.pas === "credit" ? "Nog geen creditcardbetalingen."
+        : "Nog geen betalingen.";
       el.append(m); return;
     }
     const lijst = rows.slice(0, FIN.pasLimit);

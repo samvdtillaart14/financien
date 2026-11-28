@@ -124,12 +124,12 @@
     if (!/^\d{4}-\d{2}-\d{2}$/.test(rec.datum)) throw new Error("De Trading 212-stand heeft geen geldige datum.");
     await STORE.write("data/users/me/fin/vermogen/api-" + rec.datum, rec);
     await STORE.write(T212_DOC, { ...doc, laatst: box.at });
-    status("#app-t212-status", `Laatste automatische stand: ${new Date(box.at).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" })}.`);
+    status("#app-t212-status", `Laatste stand: ${new Date(box.at).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" })}.`);
     return new Date(box.at).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   }
   function toonKoppelStatus() {
     const doc = koppelDoc();
-    status("#app-t212-status", !doc ? "Nog niet gekoppeld." : doc.laatst ? `Gekoppeld. Laatste automatische stand: ${new Date(doc.laatst).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" })}.` : "Gekoppeld, nog geen stand van GitHub ontvangen. Start de taak met Nu bijwerken, of wacht tot het volgende hele uur.");
+    status("#app-t212-status", !doc ? "Nog niet gekoppeld." : doc.laatst ? `Laatste stand: ${new Date(doc.laatst).toLocaleString("nl-NL", { dateStyle: "medium", timeStyle: "short" })}.` : "Gekoppeld, nog geen stand ontvangen.");
   }
   async function toonKoppelcode(nieuw) {
     try {
@@ -139,7 +139,7 @@
       if (!doc || nieuw) doc = await maakKoppeling();
       const veld = $("#app-t212-veld"); veld.value = koppelcode(doc); veld.hidden = false;
       $("#app-t212-kopie").hidden = false; $("#app-t212-nieuw").hidden = false;
-      status("#app-t212-status", nieuw ? "Nieuwe koppelcode gemaakt. Zet hem in GitHub bij sync-taken als geheim T212_KOPPELCODE; de oude werkt niet meer." : "Zet deze code in GitHub bij sync-taken → Settings → Secrets and variables → Actions als geheim T212_KOPPELCODE. De code is geen geheim: niemand kan er je gegevens mee lezen.");
+      status("#app-t212-status", nieuw ? "Nieuwe code gemaakt. Zet hem in GitHub als T212_KOPPELCODE." : "Zet deze code in GitHub als T212_KOPPELCODE.");
       APP.syncSoon();
     } catch (e) { status("#app-t212-status", (e && e.message) || String(e), true); }
   }
@@ -170,7 +170,7 @@
       ls.set("sync_pass", nieuw); ls.set("sync_at", String(Date.now()));
       const p = $("#app-pass"); if (p) p.value = nieuw;
       f.reset();
-      status("#app-pw-status", "Gewijzigd. Vul op je andere toestel bij Sync-wachtwoord het nieuwe wachtwoord in en tik op Opslaan.");
+      status("#app-pw-status", "Gewijzigd. Vul het nieuwe wachtwoord ook op je andere toestel in.");
       status("#app-sync-status", "Gesynchroniseerd met het nieuwe wachtwoord.");
     } catch (e) {
       fout("Niet gewijzigd: " + ((e && e.message) || e) + " Je oude wachtwoord blijft gelden.");
@@ -207,7 +207,7 @@
   }
   function zetSyncStatus() {
     const t = ls.get("sync_at");
-    status("#app-sync-status", syncAan() ? (t ? "Laatst gesynchroniseerd: " + new Date(+t).toLocaleString("nl-NL") : "Sync staat aan.") : "Sync staat uit: vul een GitHub-token en sync-wachtwoord in.");
+    status("#app-sync-status", syncAan() ? (t ? "Laatst gesynchroniseerd: " + new Date(+t).toLocaleString("nl-NL") : "Sync staat aan.") : "Sync staat uit.");
   }
   window.APP = { syncSoon() { if (!syncAan()) return; clearTimeout(timer); timer = setTimeout(sync, 2500); }, sync };
 
@@ -294,7 +294,7 @@
     a.download = `huishoudfinancien-backup-${new Date().toISOString().slice(0, 10)}${versl ? "-versleuteld" : ""}.json`;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    status("#app-backup-status", versl ? "Versleutelde back-up gemaakt. Terugzetten kan alleen met je sync-wachtwoord." : "Back-up gemaakt, maar NIET versleuteld (er is geen sync-wachtwoord ingesteld). Bewaar hem op een veilige plek of stel eerst een sync-wachtwoord in.", !versl);
+    status("#app-backup-status", versl ? "Versleutelde back-up gemaakt." : "Back-up NIET versleuteld: stel eerst een sync-wachtwoord in.", !versl);
   }));
   document.querySelectorAll("#app-import").forEach((inp) => inp.addEventListener("change", async () => {
     const f = inp.files && inp.files[0]; if (!f) return;
