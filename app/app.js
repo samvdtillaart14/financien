@@ -458,6 +458,47 @@
   }));
 
   // ---------- lifecycle ----------
+  // ---------- pull down at the top of the page to refresh ----------
+  (function trekOmTeVernieuwen() {
+    const DREMPEL = 70, MAX = 110;
+    const ind = document.createElement("div");
+    ind.className = "app-ptr"; ind.setAttribute("aria-hidden", "true");
+    ind.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+    document.body.append(ind);
+    let sy = 0, sx = 0, actief = false, richting = null, afstand = 0, bezigMetVernieuwen = false;
+    const zet = (d, klaar) => {
+      ind.style.transform = `translate(-50%, ${Math.min(d, MAX) - 48}px) rotate(${d * 3}deg)`;
+      ind.style.opacity = String(Math.min(d / DREMPEL, 1));
+      ind.classList.toggle("app-ptr-klaar", !!klaar);
+    };
+    const terug = () => { ind.classList.add("app-ptr-terug"); zet(0); setTimeout(() => ind.classList.remove("app-ptr-terug", "app-ptr-draait"), 250); };
+    document.addEventListener("touchstart", (e) => {
+      actief = false;
+      if (bezigMetVernieuwen || e.touches.length !== 1 || window.scrollY > 0) return;
+      if (e.target.closest("input, textarea, select, dialog, .app-drawer, #app-lock") || document.querySelector("dialog[open]") || document.documentElement.classList.contains("app-locked")) return;
+      sy = e.touches[0].clientY; sx = e.touches[0].clientX; actief = true; richting = null; afstand = 0;
+    }, { passive: true });
+    document.addEventListener("touchmove", (e) => {
+      if (!actief) return;
+      const dy = e.touches[0].clientY - sy, dx = e.touches[0].clientX - sx;
+      if (!richting) { if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return; richting = dy > 0 && dy > Math.abs(dx) * 1.3 ? "omlaag" : "anders"; }
+      if (richting !== "omlaag" || window.scrollY > 0) { if (afstand) { afstand = 0; terug(); } return; }
+      afstand = Math.max(0, dy * 0.5);
+      ind.classList.remove("app-ptr-terug");
+      zet(afstand, afstand >= DREMPEL);
+    }, { passive: true });
+    document.addEventListener("touchend", async () => {
+      if (!actief) return; actief = false;
+      if (richting !== "omlaag" || afstand < DREMPEL) { if (afstand) terug(); afstand = 0; return; }
+      afstand = 0; bezigMetVernieuwen = true;
+      ind.classList.add("app-ptr-draait"); zet(DREMPEL, true);
+      try {
+        await Promise.all([sync().then(raboAutomatisch), new Promise((ok) => setTimeout(ok, 600))]);
+        if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
+      } finally { bezigMetVernieuwen = false; terug(); }
+    }, { passive: true });
+  })();
+
   terugVanBank();
   const start = () => { vulForm(); toonKoppelStatus(); toonRabo(); sync().then(raboAutomatisch); };
   if (window.STORE && STORE.ready) start(); else document.addEventListener("app-ready", start, { once: true });
