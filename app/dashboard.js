@@ -1823,7 +1823,11 @@
   function openDetail(key) {
     FIN.detail = key;
     dash.draw("tx-detail");
-    document.querySelectorAll("#tx-detail").forEach((d) => { if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } } });
+    document.querySelectorAll("#tx-detail").forEach((d) => {
+      if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } }
+      // Focus the sheet itself, not the category picker (on iPhone a focused picker opens by itself)
+      const body = d.querySelector(".fd-sheet-body"); if (body) { body.tabIndex = -1; body.focus({ preventScroll: true }); }
+    });
   }
   const sluitDetail = () => document.querySelectorAll("#tx-detail").forEach((d) => { if (d.open) d.close(); });
   document.querySelectorAll("#tx-detail-sluit").forEach((b) => b.addEventListener("click", sluitDetail));
@@ -1970,12 +1974,22 @@
   // Savings and kleedgeld cards: the account you picked on the card, otherwise the one whose name matches
   const rekNamen = () => { const i = dash.data("instellingen"); return (i.status === "ok" && i.data[0] && parseJ(i.data[0].rekening_namen)) || {}; };
   const pasKeuze = () => { const i = dash.data("instellingen"); return (i.status === "ok" && i.data[0] && parseJ(i.data[0].pas_rekening)) || {}; };
+  const extraRekeningen = () => { const i = dash.data("instellingen"); return (i.status === "ok" && i.data[0] && parseJ(i.data[0].extra_rekeningen)) || []; };
   const eigenRekeningen = (alle) => [...new Set(alle.map((t) => t.rekening).filter((a) => a && !a.startsWith("CC")))].sort();
+  // Every account that can get a card: accounts with their own statement, Rabobank accounts you transfer to
+  // and from as "Eigen rekening", and accounts you added by hand
+  function kandidaatRekeningen(alle) {
+    const eigen = new Set(eigenRekeningen(alle));
+    for (const t of alle) if (t.tegenrekening && eigen.has(t.rekening) && t.categorie === "Eigen rekening" && /^NL\d\dRABO/.test(t.tegenrekening)) eigen.add(t.tegenrekening);
+    for (const a of extraRekeningen()) eigen.add(a);
+    for (const a of Object.values(pasKeuze())) if (a) eigen.add(a);
+    return [...eigen].sort();
+  }
   function pasRekening(id, alle) {
     const keuze = pasKeuze();
     if (keuze[id]) return keuze[id];
     const namen = rekNamen(), bezet = new Set(Object.values(keuze));
-    return eigenRekeningen(alle).find((a) => PASSEN[id].zoek.test(String(namen[a.slice(-4)] || "")) && !bezet.has(a)
+    return kandidaatRekeningen(alle).find((a) => PASSEN[id].zoek.test(String(namen[a.slice(-4)] || "")) && !bezet.has(a)
       && !(id === "spaar" && PASSEN.kleedgeld.zoek.test(String(namen[a.slice(-4)] || "")))) || null;
   }
   // Rows of that account plus the transfers seen on your other accounts that are not on its own statement yet
@@ -1993,6 +2007,7 @@
   // On the savings card the transfers are the point: shown normally and counted
   const telIntern = () => FIN.pas === "spaar" || FIN.pas === "kleedgeld";
   function betaalRekening(alle) {
+    const gekozen = pasKeuze().debit; if (gekozen) return new Set([gekozen]);
     const i = dash.data("instellingen");
     const namen = (i.status === "ok" && i.data[0] && parseJ(i.data[0].rekening_namen)) || {};
     const naam = (a) => String(namen[a.slice(-4)] || "");
@@ -2040,7 +2055,6 @@
     FIN.pasLimit = 40;
     pasStapel.classList.toggle("pas-open", !!FIN.pas); pasWrap.classList.toggle("pas-open", !!FIN.pas);
     document.getElementById("pas-titel").textContent = FIN.pas ? PASSEN[FIN.pas].naam : "Mijn passen";
-    vulPasRek();
     pasLayout();
     document.querySelectorAll("#uitgaven").forEach((s) => s.classList.remove("uitg-zoek-aan", "uitg-zoeken"));
     document.querySelectorAll("#uitg-zoek-knop").forEach((k) => { k.classList.remove("aan"); k.setAttribute("aria-expanded", "false"); });
@@ -2172,28 +2186,53 @@
     }
   });
 
-  // Account picker on the savings and kleedgeld cards; picking also names the account
-  function vulPasRek() {
-    const rij = document.getElementById("pas-rek-rij"), sel = document.getElementById("pas-rek");
-    if (!rij || !sel) return;
-    const id = FIN.pas, t = dash.data("transacties");
-    rij.hidden = !(id === "spaar" || id === "kleedgeld") || t.status !== "ok";
-    if (rij.hidden || document.activeElement === sel) return;
-    const namen = rekNamen(), X = pasRekening(id, t.data);
-    sel.replaceChildren(new Option("Kies…", ""), ...eigenRekeningen(t.data).map((a) => new Option(`…${a.slice(-4)} · ${namen[a.slice(-4)] || "Rekening"}`, a)));
-    sel.value = X || "";
-  }
-  dash.onData(vulPasRek);
-  document.querySelectorAll("#pas-rek").forEach((sel) => sel.addEventListener("change", () => {
-    const id = FIN.pas, v = sel.value; if (!(id === "spaar" || id === "kleedgeld") || !v) return;
-    saveSettings((cfg) => {
-      const k = { ...(cfg.pas_rekening || {}) };
-      for (const [p, a] of Object.entries(k)) if (a === v) delete k[p];
-      k[id] = v; cfg.pas_rekening = k;
-      cfg.rekening_namen = { ...(cfg.rekening_namen || {}), [v.slice(-4)]: PASSEN[id].naam };
-    }, `${PASSEN[id].naam}: rekening …${v.slice(-4)}`);
-    sel.blur();
-  }));
+  // Menu → Rekeningen: one place to say which account belongs to which card (and to name it)
+  const ROLLEN = [["debit", "Debit (betaal)"], ["kleedgeld", "Kleedgeld"], ["spaar", "Spaarrekening"], ["", "Geen pas"]];
+  const ibanNorm = (v) => String(v || "").replace(/\s/g, "").toUpperCase();
+  dash.draw("rek-rollen", (el) => {
+    const t = dash.data("transacties");
+    if (t.status !== "ok") { el.textContent = t.status === "error" ? "Kon niet laden." : "Laden…"; return; }
+    if (el.contains(document.activeElement) && document.activeElement.tagName !== "BUTTON") return;
+    el.replaceChildren();
+    const keuze = pasKeuze(), namen = rekNamen(), betaal = betaalRekening(t.data);
+    const rol = (a) => (keuze.debit ? keuze.debit === a : betaal.has(a)) ? "debit" : pasRekening("kleedgeld", t.data) === a ? "kleedgeld" : pasRekening("spaar", t.data) === a ? "spaar" : "";
+    for (const a of kandidaatRekeningen(t.data)) {
+      const rij = document.createElement("div"); rij.className = "app-rek-rij";
+      const lbl = document.createElement("label"); lbl.textContent = `…${a.slice(-4)}`; lbl.title = a;
+      // Accounts without their own statement: show who it is (most frequent counterparty name)
+      if (!eigenRekeningen(t.data).includes(a)) {
+        const n = d3.rollups(t.data.filter((x) => x.tegenrekening === a && x.tegenpartij), (v) => v.length, (x) => x.tegenpartij).sort((x, y) => y[1] - x[1])[0];
+        if (n) { const sm = document.createElement("small"); sm.textContent = n[0]; lbl.append(sm); }
+      }
+      const sel = document.createElement("select"); sel.className = "dash-select"; sel.setAttribute("aria-label", `Pas voor rekening eindigend op ${a.slice(-4)}`);
+      for (const [v, n] of ROLLEN) sel.append(new Option(n, v));
+      sel.value = rol(a);
+      sel.addEventListener("change", () => saveSettings((cfg) => {
+        const k = { ...(cfg.pas_rekening || {}) };
+        for (const [p, x] of Object.entries(k)) if (x === a || p === sel.value) delete k[p];
+        if (sel.value) k[sel.value] = a; else k["geen_" + a.slice(-4)] = "";
+        cfg.pas_rekening = k;
+        const naam = { debit: "Betaalrekening", kleedgeld: "Kleedgeld", spaar: "Spaarrekening" }[sel.value];
+        cfg.rekening_namen = { ...(cfg.rekening_namen || {}), [a.slice(-4)]: naam || (namen[a.slice(-4)] && !/^(betaalrekening|kleedgeld|spaarrekening)$/i.test(namen[a.slice(-4)]) ? namen[a.slice(-4)] : "Rekening") };
+      }, `…${a.slice(-4)}: ${sel.options[sel.selectedIndex].text}`).then(() => sel.blur()));
+      lbl.htmlFor = sel.id = "rek-rol-" + a.slice(-8);
+      rij.append(lbl, sel); el.append(rij);
+    }
+    // Add an account that has no transactions yet (e.g. a new savings account)
+    const f = document.createElement("form"); f.className = "app-rek-nieuw";
+    const inp = document.createElement("input"); inp.type = "text"; inp.placeholder = "Rekening toevoegen (NL..)"; inp.setAttribute("aria-label", "Rekeningnummer toevoegen"); inp.autocapitalize = "characters"; inp.spellcheck = false;
+    const btn = document.createElement("button"); btn.type = "submit"; btn.className = "fd-btn fd-btn-small"; btn.textContent = "Toevoegen";
+    f.append(inp, btn);
+    f.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const v = ibanNorm(inp.value);
+      if (!/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/.test(v)) { inp.setCustomValidity("Geen geldig rekeningnummer"); inp.reportValidity(); return; }
+      inp.setCustomValidity("");
+      saveSettings((cfg) => { const l = new Set(cfg.extra_rekeningen || []); l.add(v); cfg.extra_rekeningen = [...l]; }, `…${v.slice(-4)} toegevoegd`);
+      inp.value = "";
+    });
+    el.append(f);
+  });
 
   dash.draw("pas-som", (el) => {
     el.replaceChildren(); if (!FIN.pas) return;
@@ -2217,6 +2256,9 @@
     el.classList.toggle("pas-anim", !!FIN.pasAnim && !!rows); if (rows) FIN.pasAnim = false;
     document.querySelectorAll("#pas-meer").forEach((b) => { b.hidden = !rows || rows.length <= FIN.pasLimit; });
     if (rows === null) return;
+    if (!rows.length && (FIN.pas === "spaar" || FIN.pas === "kleedgeld") && !pasRekening(FIN.pas, (dash.data("transacties").data || []))) {
+      const m = document.createElement("p"); m.className = "fd-sub"; m.textContent = "Kies in het menu (tandwiel) bij Rekeningen welke rekening bij deze pas hoort."; el.append(m); return;
+    }
     if (!rows.length) {
       const m = document.createElement("p"); m.className = "fd-sub";
       m.textContent = FIN.pasSoort === "alles" ? "Nog geen transacties." : FIN.pasSoort === "inkomsten" ? (FIN.pas === "t212" ? "Nog geen inkomsten." : "Geen inkomsten op deze pas gevonden.")

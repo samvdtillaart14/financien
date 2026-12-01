@@ -582,7 +582,6 @@
     </div>
     <div class="pas-detail" id="pas-detail" hidden aria-live="polite">
       <div class="fd-seg pas-soort" role="group" aria-label="Alles, uitgaven of inkomsten" style="margin-bottom:0"><button type="button" class="fd-seg-btn" data-pas-soort="alles" aria-pressed="true" title="Alles">Alles</button><button type="button" class="fd-seg-btn" data-pas-soort="uitgaven" aria-pressed="false" title="Uitgaven"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span class="vh">Uitgaven</span></button><button type="button" class="fd-seg-btn" data-pas-soort="inkomsten" aria-pressed="false" title="Inkomsten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg><span class="vh">Inkomsten</span></button></div>
-      <div class="pas-rek" id="pas-rek-rij" hidden><label for="pas-rek">Rekening</label><select class="dash-select" id="pas-rek"></select></div>
       <div class="pas-som" data-draw="pas-som" data-source="transacties"></div>
       <div class="fd-uitg" data-draw="pas-lijst" data-source="transacties"></div>
       <p class="fd-sub"><button class="fd-btn fd-btn-small" type="button" id="pas-meer">Toon meer</button></p>
@@ -596,7 +595,7 @@
   </section>
 
   <dialog class="fd-sheet" id="tx-detail" aria-label="Details van de betaling">
-    <div class="fd-sheet-body" data-draw="tx-detail" data-source="transacties"></div>
+    <div class="fd-sheet-body" data-draw="tx-detail" data-source="transacties" tabindex="-1" style="outline:none"></div>
     <div class="fd-sheet-acties"><button class="fd-btn" type="button" id="tx-detail-sluit">Sluiten</button></div>
   </dialog>
 
@@ -874,6 +873,8 @@
       <div class="app-btns"><button type="submit" class="fd-btn">Wachtwoord wijzigen</button></div>
       <p class="app-status" id="app-pw-status" aria-live="polite"></p>
     </form>
+    <p class="app-h">Rekeningen</p>
+    <div class="app-rek" data-draw="rek-rollen" data-source="transacties instellingen"></div>
     <p class="app-h">Trading 212</p>
     <p class="app-status">Elk uur via GitHub (sync-taken).</p>
     <div class="app-btns"><a class="fd-btn" href="https://github.com/samvdtillaart14/sync-taken/actions/workflows/bijwerken.yml" target="_blank" rel="noopener noreferrer">Nu bijwerken</a></div>
