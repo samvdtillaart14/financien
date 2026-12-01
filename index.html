@@ -246,7 +246,7 @@
 
   .fd-card { padding: var(--cds-pad-md); }
   /* Tables become compact rows: name and amount on top, details below */
-  :is(table:has(> tbody[data-draw="vaste-tabel"]), table:has(> tbody[data-draw="verwacht-tabel"]), table:has(> tbody[data-draw="reizen-tabel"]), table:has(> tbody[data-draw="tx-tabel"]), table:has(> tbody[data-draw="vm-pos-tabel"])) {
+  :is(table:has(> tbody[data-draw="vaste-tabel"]), table:has(> tbody[data-draw="verwacht-tabel"]), table:has(> tbody[data-draw="reizen-tabel"]), table:has(> tbody[data-draw="tx-tabel"]), table:has(> tbody[data-draw="vm-pos-tabel"]), table:has(> tbody[data-draw="review"])) {
     display: block;
     & thead { display: none; }
     & tbody { display: block; }
@@ -289,6 +289,20 @@
     & > td:nth-child(8) { grid-area: d; text-align: right; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
     & > td:nth-child(8)::after { content: " per dag"; }
     & > td:is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(6)) { display: none; }
+  }
+  /* Te beoordelen: tegenpartij | totaal, waarom | aantal, categorie | opslaan */
+  table:has(> tbody[data-draw="review"]) tr {
+    grid-template-areas: "n t" "w a" "c b";
+    row-gap: 6px;
+    & > td:nth-child(1) { grid-area: n; }
+    & > td:nth-child(2) { grid-area: a; text-align: right; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+    & > td:nth-child(2)::after { content: "×"; }
+    & > td:nth-child(3) { grid-area: t; text-align: right; font-weight: var(--cds-font-weight-medium); white-space: nowrap; }
+    & > td:nth-child(4) { grid-area: w; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+    & > td:nth-child(5) { grid-area: c; }
+    & > td:nth-child(5) select { width: 100%; }
+    & > td:nth-child(6) { grid-area: b; }
+    & > td[colspan] { grid-column: 1 / -1; grid-area: auto; }
   }
   /* Transacties: tegenpartij | bedrag, categorie | datum */
   table:has(> tbody[data-draw="tx-tabel"]) tr {
