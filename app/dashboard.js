@@ -2153,7 +2153,18 @@
         }
       }
       if (id === "t212") { const c = spaarSchatting(); if (c) { tag.textContent = eur(c.nu); continue; } }
-      // Credit card (no balance in the statement): what went out in its latest month
+      // Credit card: limit (default € 1.000) plus every booking on the card. Spending lowers it, the monthly
+      // "Verrekening vorig overzicht" and own top-ups raise it again, so this is what you can still spend.
+      if (id === "credit") {
+        const t = dash.data("transacties"), i = dash.data("instellingen");
+        if (t.status === "ok") {
+          const cc = t.data.filter((x) => x.rekening && x.rekening.startsWith("CC") && x.rekening.endsWith(PASSEN.credit.eind));
+          const alle = cc.length ? cc : t.data.filter((x) => x.rekening && x.rekening.startsWith("CC"));
+          const lim = Number(i.status === "ok" && i.data[0] && parseJ(i.data[0].cc_limiet)) || 1000;
+          if (alle.length) { tag.textContent = eur(lim + alle.reduce((s, x) => s + x.bedrag, 0)); continue; }
+        }
+      }
+      // Fallback: what went out in the card's latest month
       const rows = pasTx(id, "uitgaven");
       if (!rows || !rows.length) { tag.textContent = ""; continue; }
       const m = rows[0].datum.slice(0, 7);
