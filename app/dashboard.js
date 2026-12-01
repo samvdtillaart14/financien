@@ -1848,7 +1848,8 @@
   const PASSEN = {
     credit: { naam: "Rabobank Credit", eind: "2561" },
     t212: { naam: "Trading 212", eind: "7823" },
-    debit: { naam: "Rabobank Debit", eind: "9975" }
+    debit: { naam: "Rabobank Debit", eind: "9975" },
+    spaar: { naam: "Rabobank Sparen", eind: "" }
   };
   FIN.pas = null; FIN.pasLimit = 40; FIN.pasSoort = "alles";
   // Expenses (with refunds) or income for one card, newest first. Returns null while data is loading.
@@ -1873,10 +1874,19 @@
     let rows = d.data.filter((t) => (soort === "alles" ? true : t.soort === soort || (t.soort === "intern" && (soort === "uitgaven" ? t.bedrag < 0 : t.bedrag > 0))) && (id === "credit" ? t.rekening.startsWith("CC") : t.rekening && !t.rekening.startsWith("CC")));
     if (id === "credit") { const eigen = rows.filter((t) => t.rekening.endsWith(PASSEN.credit.eind)); if (eigen.length) rows = eigen; }
     if (id === "debit") { const rek = betaalRekening(d.data); rows = rows.filter((t) => rek.has(t.rekening)); }
+    if (id === "spaar") { const rek = spaarRekening(d.data); rows = rows.filter((t) => rek.has(t.rekening)); }
     return rows.sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
   }
   // The debit card belongs to the current account only (not the savings account): the account named "betaal…" in your
   // account names, otherwise the non-savings account with the most transactions.
+  // Savings card: the account(s) named "spaar…" in your account names
+  function spaarRekening(alle) {
+    const i = dash.data("instellingen");
+    const namen = (i.status === "ok" && i.data[0] && parseJ(i.data[0].rekening_namen)) || {};
+    return new Set([...new Set(alle.map((t) => t.rekening))].filter((a) => a && !a.startsWith("CC") && /spaar/i.test(String(namen[a.slice(-4)] || ""))));
+  }
+  // On the savings card the transfers are the point: shown normally and counted
+  const telIntern = () => FIN.pas === "spaar";
   function betaalRekening(alle) {
     const i = dash.data("instellingen");
     const namen = (i.status === "ok" && i.data[0] && parseJ(i.data[0].rekening_namen)) || {};
@@ -1888,7 +1898,7 @@
     const top = [...tel].sort((x, y) => y[1] - x[1])[0];
     return new Set(top ? [top[0]] : rek);
   }
-  const pasMaandSom = (rows, m) => { const s = rows.filter((t) => t.datum && t.datum.startsWith(m) && t.soort !== "intern").reduce((a, t) => a + t.bedrag, 0); return FIN.pasSoort === "uitgaven" ? -s : s; };
+  const pasMaandSom = (rows, m) => { const s = rows.filter((t) => t.datum && t.datum.startsWith(m) && (t.soort !== "intern" || telIntern())).reduce((a, t) => a + t.bedrag, 0); return FIN.pasSoort === "uitgaven" ? -s : s; };
   const pasBedrag = (v) => (FIN.pasSoort === "alles" ? signed(v, eur) : eur(v));
   document.querySelectorAll("[data-pas-soort]").forEach((b) => b.addEventListener("click", () => {
     FIN.pasSoort = b.dataset.pasSoort; FIN.pasLimit = 40; FIN.pasAnim = true;
@@ -2016,6 +2026,15 @@
   dash.onData(() => {
     for (const id of Object.keys(PASSEN)) {
       const tag = document.querySelector(`[data-pas-tag="${id}"]`); if (!tag) continue;
+      if (id === "spaar") {
+        // Savings card shows the balance and the account's last 4 digits
+        const t = dash.data("transacties"), r = dash.data("rekeningen");
+        const rek = t.status === "ok" ? [...spaarRekening(t.data)] : [];
+        document.querySelectorAll('[data-pas-nr="spaar"]').forEach((n) => { n.textContent = rek[0] ? rek[0].slice(-4) : ""; });
+        const saldo = r.status === "ok" ? r.data.filter((x) => rek.includes(x.rekening)).reduce((s, x) => s + x.saldo, 0) : null;
+        tag.textContent = rek.length && saldo != null ? eur(saldo) : "";
+        continue;
+      }
       const rows = pasTx(id, "uitgaven");
       if (!rows || !rows.length) { tag.textContent = ""; continue; }
       const m = rows[0].datum.slice(0, 7);
@@ -2054,17 +2073,17 @@
       el.append(m); return;
     }
     const lijst = rows.slice(0, FIN.pasLimit);
-    const perDag = d3.rollup(rows, (v) => v.reduce((t, x) => t + (x.soort === "intern" ? 0 : x.bedrag), 0), (t) => t.datum);
+    const perDag = d3.rollup(rows, (v) => v.reduce((t, x) => t + (x.soort === "intern" && !telIntern() ? 0 : x.bedrag), 0), (t) => t.datum);
     let dag = null, i = 0;
     for (const t of lijst) {
       if (t.datum !== dag) {
         dag = t.datum;
         const h = document.createElement("div"); h.className = "fd-uitg-dag";
         const a = document.createElement("span"); a.textContent = dagLang(dag);
-        const b = document.createElement("span"); b.textContent = rows.some((x) => x.datum === dag && x.soort !== "intern") ? signed(perDag.get(dag), eur2) : "";
+        const b = document.createElement("span"); b.textContent = rows.some((x) => x.datum === dag && (x.soort !== "intern" || telIntern())) ? signed(perDag.get(dag), eur2) : "";
         h.append(a, b); el.append(h);
       }
-      const r = document.createElement("div"); r.className = "fd-uitg-rij" + (t.key ? " fd-click" : "") + (t.soort === "intern" ? " pas-intern" : "");
+      const r = document.createElement("div"); r.className = "fd-uitg-rij" + (t.key ? " fd-click" : "") + (t.soort === "intern" && !telIntern() ? " pas-intern" : "");
       r.style.setProperty("--i", String(Math.min(i++, 20)));
       const b = document.createElement("span"); b.className = "b" + (t.bedrag > 0 ? " plus" : ""); b.textContent = signed(t.bedrag, eur2);
       const o = document.createElement("div"); o.className = "o";
