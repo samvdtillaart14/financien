@@ -1376,7 +1376,10 @@
     for (const r of b.data) {
       const card = document.createElement("div"); card.className = "fd-panel fd-tip-kaart";
       const h = document.createElement("h4"); h.textContent = r.titel;
-      const bs = document.createElement("span"); bs.className = "fd-bespaar"; bs.textContent = "± " + eur(r.besparing) + " per maand";
+      // A rise is bad news (red, "+ € … meer"); the other tips show what you could save (green)
+      const bs = document.createElement("span");
+      if (r.soort === "categorie") { bs.className = "fd-bespaar fd-gestegen"; bs.textContent = "+ " + eur(r.besparing) + " per maand meer"; }
+      else { bs.className = "fd-bespaar"; bs.textContent = "± " + eur(r.besparing) + " per maand te besparen"; }
       const p = document.createElement("p"); p.textContent = r.uitleg;
       const btn = document.createElement("button"); btn.type = "button"; btn.className = "fd-btn fd-btn-small"; btn.textContent = "Bekijk de transacties";
       btn.addEventListener("click", () => naarTransacties(r.cat, r.zoek));
