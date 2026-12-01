@@ -2211,6 +2211,57 @@
     return out.sort((a, b) => (a.d < b.d ? -1 : 1));
   }
   const keyOf = (t) => (t.a && t.v ? t.a + "|" + t.v : [t.d, t.b, t.n, t.o].join("|"));
+  // Same booking seen through the bank API (src "api") and a CSV: same account, date, amount and counterparty
+  const losseSleutel = (t) => [t.a || "", t.d, t.b, t.t || (t.n || "").toLowerCase().replace(/\s+/g, " ").trim()].join("|");
+
+  // Adds transactions to the month documents. A CSV row replaces the matching API row (the CSV has the bank's own
+  // sequence number and code); an API row that matches anything already there is skipped.
+  async function voegToe(nieuw) {
+    const cur = dash.data("afschriften");
+    if (cur.status !== "ok") throw new Error("Je opgeslagen afschriften zijn nog niet geladen. Probeer het zo opnieuw.");
+    const { db, uid } = await ids();
+    const perMaand = new Map(), keys = new Map(), los = new Map();
+    const maand = (m) => {
+      if (!perMaand.has(m)) { perMaand.set(m, []); keys.set(m, new Set()); los.set(m, new Map()); }
+      return perMaand.get(m);
+    };
+    for (const r of cur.data) {
+      const tx = parseJ(r.tx) || [];
+      perMaand.set(r.id, tx); keys.set(r.id, new Set(tx.map(keyOf)));
+      const l = new Map(); tx.forEach((t, i) => { const k = losseSleutel(t); if (!l.has(k)) l.set(k, []); l.get(k).push(i); }); los.set(r.id, l);
+    }
+    let added = 0, dup = 0, vervangen = 0; const geraakt = new Set();
+    for (const t of nieuw) {
+      const m = t.d.slice(0, 7), tx = maand(m), k = keyOf(t);
+      if (keys.get(m).has(k)) { dup++; continue; }
+      const kand = los.get(m).get(losseSleutel(t)) || [];
+      const api = t.src === "api";
+      const i = kand.findIndex((j) => api || tx[j].src === "api");
+      if (i >= 0) {
+        const j = kand.splice(i, 1)[0];
+        if (!api) { keys.get(m).delete(keyOf(tx[j])); tx[j] = t; keys.get(m).add(k); vervangen++; geraakt.add(m); } else dup++;
+        continue;
+      }
+      keys.get(m).add(k); tx.push(t); added++; geraakt.add(m);
+    }
+    const lijst = [...geraakt].sort();
+    let klaar = 0;
+    for (const m of lijst) {
+      const tx = perMaand.get(m).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+      for (let poging = 0; ; poging++) {
+        try { await db.doc(`data/users/${uid}/fin/maanden/${m}`).set({ maand: m, tx }); break; }
+        catch (e) {
+          if (poging < 4 && e && e.code === "resource_exhausted") { await new Promise((r) => setTimeout(r, 1000 * 2 ** poging)); continue; }
+          throw new Error(`Opslaan stopte bij ${m} (${klaar} van ${lijst.length} maanden opgeslagen). Upload het bestand opnieuw om verder te gaan.`);
+        }
+      }
+      klaar++;
+      if (klaar % 6 === 0 && FIN.upload && FIN.upload.busy) { FIN.upload = { busy: true, klaar, totaal: lijst.length }; dash.draw("upload-status"); }
+    }
+    const ds = nieuw.map((t) => t.d).sort();
+    return { added, dup: dup + vervangen, from: ds[0], to: ds[ds.length - 1] };
+  }
+  window.FINIMPORT = { voegToe };
 
   async function importFiles(files) {
     files = [...files].filter((f) => f && f.size);
@@ -2236,33 +2287,7 @@
         for (const [j, tx] of perJaar) await db.doc(`data/users/${uid}/fin/t212/${j}`).set({ jaar: j, tx: tx.sort((a, b) => (a.d < b.d ? -1 : 1)) });
         if (!nieuw.length) { FIN.upload = { added: n, dup: t212.length - n, from: t212[0].d, to: t212[t212.length - 1].d }; dash.draw("upload-status"); return; }
       }
-      const { db, uid } = await ids();
-      const perMaand = new Map(), keys = new Map();
-      for (const r of cur.data) { const tx = parseJ(r.tx) || []; perMaand.set(r.id, tx); keys.set(r.id, new Set(tx.map(keyOf))); }
-      let added = 0, dup = 0; const geraakt = new Set();
-      for (const t of nieuw) {
-        const m = t.d.slice(0, 7);
-        if (!perMaand.has(m)) { perMaand.set(m, []); keys.set(m, new Set()); }
-        const k = keyOf(t);
-        if (keys.get(m).has(k)) { dup++; continue; }
-        keys.get(m).add(k); perMaand.get(m).push(t); added++; geraakt.add(m);
-      }
-      const lijst = [...geraakt].sort();
-      let klaar = 0;
-      for (const m of lijst) {
-        const tx = perMaand.get(m).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
-        for (let poging = 0; ; poging++) {
-          try { await db.doc(`data/users/${uid}/fin/maanden/${m}`).set({ maand: m, tx }); break; }
-          catch (e) {
-            if (poging < 4 && e && e.code === "resource_exhausted") { await new Promise((r) => setTimeout(r, 1000 * 2 ** poging)); continue; }
-            throw new Error(`Opslaan stopte bij ${m} (${klaar} van ${lijst.length} maanden opgeslagen). Upload het bestand opnieuw om verder te gaan.`);
-          }
-        }
-        klaar++;
-        if (klaar % 6 === 0) { FIN.upload = { busy: true, klaar, totaal: lijst.length }; dash.draw("upload-status"); }
-      }
-      const ds = nieuw.map((t) => t.d).sort();
-      FIN.upload = { added, dup, from: ds[0], to: ds[ds.length - 1] };
+      FIN.upload = await voegToe(nieuw);
     } catch (e) {
       FIN.upload = { error: "Niet ingelezen. " + (e && e.message ? e.message : "") };
     }
