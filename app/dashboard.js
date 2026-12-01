@@ -443,6 +443,7 @@
       const kostenTx = transacties.filter((t) => t.datum >= terug(eindOffset + 11) && /koersopslag|kosten geldautomaat|kosten \(extra\)|^kosten$/i.test(t.tegenpartij + " " + (t.omschrijving || "").slice(0, 20)) && t.bedrag < 0);
       const kosten = r2(-kostenTx.reduce((s, t) => s + t.bedrag, 0) / 12);
       if (kosten > 1) rows.push({ id: "bankkosten", soort: "kosten", titel: "Bank- en koerskosten", uitleg: `€ ${Math.round(kosten * 12)} per jaar. Gebruik in het buitenland een pas zonder koersopslag.`, besparing: kosten, cat: "", zoek: "kosten", nu: kosten, was: null });
+      for (const x of rows) { x.van = van3; x.eind = eind; }
       return rows.sort((a, b) => b.besparing - a.besparing);
     }
   });
@@ -713,7 +714,18 @@
     const row = k.status === "ok" && k.data[0];
     const grens = QUITTE * Math.max(1, (row && row.maanden) || 1);
     const keuze = !row || row.saldo == null ? "" : row.saldo > grens ? "goed" : row.saldo < -grens ? "min" : "quitte";
-    document.querySelectorAll("[data-oordeel]").forEach((el) => { el.hidden = el.dataset.oordeel !== keuze; });
+    // Tapped away: stays away until the message changes (another month or another verdict)
+    const sig = keuze + "|" + ((document.querySelector('[data-draw="t-maand"]') || {}).textContent || "");
+    let weg = ""; try { weg = localStorage.getItem("oordeel_weg") || ""; } catch (e) {}
+    document.querySelectorAll("[data-oordeel]").forEach((el) => {
+      el.hidden = el.dataset.oordeel !== keuze || weg === sig;
+      if (!el.querySelector(".fd-o-sluit")) {
+        const x = document.createElement("button"); x.type = "button"; x.className = "fd-o-sluit"; x.setAttribute("aria-label", "Melding sluiten"); x.textContent = "✕";
+        x.addEventListener("click", () => { try { localStorage.setItem("oordeel_weg", el.dataset.sig || ""); } catch (e) {} el.hidden = true; });
+        el.append(x);
+      }
+      el.dataset.sig = sig;
+    });
   });
   textDraw("t-quote", "kpi", val("spaarquote", pct));
   textDraw("t-vast", "vaste_totaal", val("per_maand", eur));
@@ -814,7 +826,11 @@
         const i = rows.findIndex((r) => r.maand === k);
         if ((rows.length - 1 - i) % every) return "";
         return i === 0 || k.endsWith("-01") ? mShortY(k) : mShort(k);
-      }));
+      })).call((g) => {
+        // Keep the outermost month labels inside the chart on a narrow screen
+        const t = g.selectAll(".tick text").filter(function () { return this.textContent; }).nodes();
+        if (t.length) { d3.select(t[t.length - 1]).attr("text-anchor", "end").attr("dx", x.bandwidth() / 2); d3.select(t[0]).attr("text-anchor", "start").attr("dx", -x.bandwidth() / 2); }
+      });
       const cols = { inkomsten: dash.colors[0], uitgaven: dash.colors[1] };
       svg.append("g").selectAll("g").data(rows).join("g").attr("transform", (r) => `translate(${x(r.maand)},0)`)
         .selectAll("rect").data((r) => ["inkomsten", "uitgaven"].map((k) => ({ k, v: Math.max(0, r[k]) }))).join("rect")
@@ -839,14 +855,18 @@
       if (!chartState(el, made, d, "Geen uitgaven in die maand.")) return;
       const rows = d.data, { svg, tip } = made;
       svg.selectAll("*").remove();
-      const W = Math.max(280, el.clientWidth), H = rows.length * 28 + 8;
+      const W = Math.max(260, el.clientWidth);
+      // Phone: the category name sits above its bar, so long names never run off the screen
+      const smal = W < 480, kop = smal ? 18 : 0, stap = smal ? 40 : 28;
+      const H = rows.length * stap + 8;
       svg.attr("viewBox", `0 0 ${W} ${H}`).attr("height", H).attr("role", "img").attr("aria-label", "Liggende staven met uitgaven per categorie, met het maandgemiddelde als streep");
-      const ml = Math.ceil(measure(svg, rows.map((r) => r.categorie))) + 10;
+      const ml = smal ? 0 : Math.ceil(measure(svg, rows.map((r) => r.categorie))) + 10;
       const mr = Math.ceil(measure(svg, rows.map((r) => eur(r.laatste)))) + 8;
       const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => Math.max(r.laatste, r.gemiddeld)) || 1]).range([ml, W - mr]);
-      const y = d3.scaleBand().domain(rows.map((r) => r.categorie)).range([4, H - 4]).padding(0.28);
+      const y = d3.scaleBand().domain(rows.map((r) => r.categorie)).range([4 + kop, H - 4]).paddingInner(smal ? (stap - 14) / stap : 0.28).paddingOuter(smal ? 0 : 0.14);
       const g = svg.append("g").selectAll("g").data(rows).join("g").attr("transform", (r) => `translate(0,${y(r.categorie)})`);
-      g.append("text").attr("x", ml - 10).attr("y", y.bandwidth() / 2).attr("dy", "0.35em").attr("text-anchor", "end").text((r) => r.categorie);
+      if (smal) g.append("text").attr("x", 0).attr("y", -5).style("fill", "var(--color-fg-muted)").text((r) => r.categorie);
+      else g.append("text").attr("x", ml - 10).attr("y", y.bandwidth() / 2).attr("dy", "0.35em").attr("text-anchor", "end").text((r) => r.categorie);
       g.append("rect").attr("x", ml).attr("height", y.bandwidth()).attr("width", (r) => Math.max(1, x(Math.max(0, r.laatste)) - ml)).attr("rx", 1.5)
         .style("fill", (r) => (r.laatste > r.gemiddeld * 1.25 && r.laatste - r.gemiddeld > 25 ? "var(--cds-chart-status-critical)" : dash.colors[1]));
       g.append("line").attr("x1", (r) => x(Math.max(0, r.gemiddeld))).attr("x2", (r) => x(Math.max(0, r.gemiddeld))).attr("y1", -3).attr("y2", y.bandwidth() + 3).style("stroke", "var(--cds-chart-reference)").style("stroke-width", 2);
@@ -1217,7 +1237,7 @@
       if (!rows.length) return;
       const h4 = document.createElement("h4"); h4.textContent = `${titel} · ${signed(rows.reduce((s, t) => s + t.bedrag, 0))}`; box.append(h4);
       const wrap = document.createElement("div"); wrap.className = "fd-tablewrap";
-      const tbl = document.createElement("table"); tbl.className = "fd-table";
+      const tbl = document.createElement("table"); tbl.className = "fd-table fd-reis-tbl";
       for (const t of rows) {
         const tr = tbl.insertRow();
         tr.insertCell().textContent = dKort(t.datum);
@@ -1247,7 +1267,7 @@
     const h4 = document.createElement("h4"); h4.textContent = kand.length ? "Hoort dit er misschien ook bij?" : "Geen andere betalingen gevonden die bij deze reis lijken te horen."; box.append(h4);
     if (kand.length) {
       const wrap = document.createElement("div"); wrap.className = "fd-tablewrap";
-      const tbl = document.createElement("table"); tbl.className = "fd-table";
+      const tbl = document.createElement("table"); tbl.className = "fd-table fd-reis-tbl";
       for (const t of kand) {
         const tr = tbl.insertRow();
         tr.insertCell().textContent = dKort(t.datum);
@@ -1349,15 +1369,45 @@
     el.append(p1, p2);
   });
 
+  // Tips follow the last 3 full months, so they change by themselves every month. Remember last month's
+  // tips (on this device) to mark what is new, what is still there and what you fixed.
+  function tipGeschiedenis(rows) {
+    if (!rows.length) return null;
+    const eind = rows[0].eind, ids = rows.map((x) => x.id);
+    let h = {}; try { h = JSON.parse(localStorage.getItem("tips_hist") || "{}") || {}; } catch (e) {}
+    if (!h.huidig || h.huidig.eind !== eind) { if (h.huidig && h.huidig.eind < eind) h.vorig = h.huidig; h.huidig = { eind, ids, titels: {} }; }
+    else h.huidig.ids = ids;
+    for (const x of rows) h.huidig.titels[x.id] = x.titel;
+    try { localStorage.setItem("tips_hist", JSON.stringify(h)); } catch (e) {}
+    return h;
+  }
   dash.draw("bespaar-tips", (el) => {
     el.replaceChildren();
     const b = dash.data("bespaar");
     if (b.status !== "ok") return;
+    const h = tipGeschiedenis(b.data), vorig = h && h.vorig ? new Set(h.vorig.ids) : null;
+    if (b.data.length) {
+      const per = document.createElement("p"); per.className = "fd-sub";
+      per.textContent = `${mShort(b.data[0].van)} – ${mShortY(b.data[0].eind)}, vergeleken met het jaar ervoor. Wordt elke maand bijgewerkt.`;
+      el.append(per);
+    }
+    if (vorig) {
+      const weg = [...vorig].filter((id) => !b.data.some((x) => x.id === id));
+      if (weg.length) {
+        const ok = document.createElement("p"); ok.className = "fd-tip-opgelost";
+        ok.textContent = "✓ Opgelost sinds vorige maand: " + weg.map((id) => (h.vorig.titels && h.vorig.titels[id]) || id).join(", ");
+        el.append(ok);
+      }
+    }
     if (!b.data.length) { const p = document.createElement("p"); p.className = "fd-empty"; p.textContent = "Geen opvallende uitgaven gevonden. Goed bezig!"; return el.append(p); }
     for (const r of b.data) {
       const card = document.createElement("div"); card.className = "fd-panel fd-tip-kaart";
       const h = document.createElement("h4"); h.textContent = r.titel;
-      const bs = document.createElement("span"); bs.className = "fd-bespaar"; bs.textContent = "± " + eur(r.besparing) + " per maand";
+      if (vorig) { const lbl = document.createElement("span"); lbl.className = "fd-tip-lbl" + (vorig.has(r.id) ? "" : " nieuw"); lbl.textContent = vorig.has(r.id) ? "nog steeds" : "nieuw"; h.append(" ", lbl); }
+      // A rise is bad news (red, "+ € … meer"); the other tips show what you could save (green)
+      const bs = document.createElement("span");
+      if (r.soort === "categorie") { bs.className = "fd-bespaar fd-gestegen"; bs.textContent = "+ " + eur(r.besparing) + " per maand meer"; }
+      else { bs.className = "fd-bespaar"; bs.textContent = "± " + eur(r.besparing) + " per maand te besparen"; }
       const p = document.createElement("p"); p.textContent = r.uitleg;
       const btn = document.createElement("button"); btn.type = "button"; btn.className = "fd-btn fd-btn-small"; btn.textContent = "Bekijk de transacties";
       btn.addEventListener("click", () => naarTransacties(r.cat, r.zoek));
@@ -1812,14 +1862,48 @@
 
   // ================= Alle uitgaven (tab) =================
   FIN.uitgLimit = FIN.uitgLimit || 150;
+  // Search: a number finds amounts (45 → € 45,xx; 45,5 → € 45,50), anything else names, descriptions,
+  // categories and account numbers (spaces ignored)
+  function zoekFilter(q) {
+    if (!q) return () => true;
+    const kaal = q.replace(/[€\s+]/g, "").replace(/^-/, "");
+    const getal = /^\d+([.,]\d{0,2})?$/.test(kaal) ? kaal.replace(".", ",") : null;
+    const iban = q.replace(/\s/g, "").toUpperCase();
+    return (t) => {
+      if (getal) {
+        // A number looks at amounts and account numbers only (not at reference numbers in descriptions)
+        const a = Math.abs(t.bedrag).toFixed(2).replace(".", ",");
+        if (getal.includes(",") ? a.startsWith(getal) : a.split(",")[0] === getal) return true;
+        return getal.length >= 3 && !getal.includes(",") && [t.tegenrekening, t.rekening].some((x) => String(x || "").includes(getal));
+      }
+      if ([t.tegenpartij, t.omschrijving, t.categorie].some((x) => String(x || "").toLowerCase().includes(q))) return true;
+      return iban.length >= 3 && [t.tegenrekening, t.rekening].some((x) => String(x || "").toUpperCase().includes(iban));
+    };
+  }
+  // Search button next to "Mijn passen": opens the search bar instead of the cards
+  function zoekModus(aan) {
+    const s = document.getElementById("uitgaven"), k = document.getElementById("uitg-zoek-knop"), i = document.getElementById("uitg-zoek");
+    if (!s || !k || !i) return;
+    if (aan && FIN.pas) kiesPas(FIN.pas);
+    s.classList.toggle("uitg-zoek-aan", aan); s.classList.toggle("uitg-zoeken", aan);
+    k.classList.toggle("aan", aan); k.setAttribute("aria-expanded", String(aan));
+    k.setAttribute("aria-label", aan ? "Zoeken sluiten" : "Zoeken in al je transacties");
+    document.getElementById("pas-titel").textContent = aan ? "Zoeken" : "Mijn passen";
+    if (aan) { FIN.uitgLimit = 150; dash.draw("uitg-lijst"); setTimeout(() => i.focus(), 60); window.scrollTo({ top: 0 }); }
+    else { i.value = ""; i.blur(); dash.draw("uitg-lijst"); }
+  }
+  document.querySelectorAll("#uitg-zoek-knop").forEach((k) => k.addEventListener("click", () => zoekModus(!document.getElementById("uitgaven").classList.contains("uitg-zoeken"))));
   const dagLang = (k) => tf.utcFormat("%A %e %B %Y")(parseD(k)).replace(/\s+/g, " ");
   dash.draw("uitg-lijst", (el) => {
     const d = dash.data("transacties"); el.replaceChildren();
     el.classList.toggle("dash-skeleton", d.status === "loading");
     if (d.status !== "ok") { if (d.status === "error") el.textContent = "Kon je uitgaven niet laden."; return; }
     const q = ((document.querySelector("#uitg-zoek") || {}).value || "").trim().toLowerCase();
-    const alle = d.data.filter((t) => t.soort === "uitgaven" && (!q || [t.tegenpartij, t.omschrijving, t.categorie].some((x) => String(x || "").toLowerCase().includes(q))))
+    const past = zoekFilter(q);
+    // Searching looks through everything (income and own transfers too); without a search: spending only
+    const alle = d.data.filter((t) => (q ? past(t) : t.soort === "uitgaven"))
       .sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
+    document.querySelectorAll("#uitg-zoek-aantal").forEach((p) => { p.textContent = q ? (alle.length === 1 ? "1 resultaat" : `${alle.length} resultaten`) : ""; });
     const lijst = alle.slice(0, FIN.uitgLimit);
     document.querySelectorAll("#uitg-meer").forEach((b) => { b.hidden = alle.length <= FIN.uitgLimit; });
     if (!lijst.length) { const m = document.createElement("p"); m.className = "fd-sub"; m.textContent = q ? "Geen uitgaven gevonden." : "Nog geen uitgaven."; el.append(m); return; }
@@ -1833,7 +1917,7 @@
         const b = document.createElement("span"); b.textContent = signed(perDag.get(dag), eur2);
         h.append(a, b); el.append(h);
       }
-      const r = document.createElement("div"); r.className = "fd-uitg-rij fd-click"; r.tabIndex = 0;
+      const r = document.createElement("div"); r.className = "fd-uitg-rij fd-click" + (t.soort === "intern" ? " zoek-intern" : ""); r.tabIndex = 0;
       const b = document.createElement("span"); b.className = "b" + (t.bedrag > 0 ? " plus" : ""); b.textContent = signed(t.bedrag, eur2);
       const o = document.createElement("div"); o.className = "o";
       const om = document.createElement("span"); om.className = "om"; om.textContent = t.omschrijving || "";
@@ -1958,7 +2042,8 @@
     document.getElementById("pas-titel").textContent = FIN.pas ? PASSEN[FIN.pas].naam : "Mijn passen";
     vulPasRek();
     pasLayout();
-    document.querySelectorAll("#uitgaven").forEach((s) => s.classList.remove("uitg-zoek-aan"));
+    document.querySelectorAll("#uitgaven").forEach((s) => s.classList.remove("uitg-zoek-aan", "uitg-zoeken"));
+    document.querySelectorAll("#uitg-zoek-knop").forEach((k) => { k.classList.remove("aan"); k.setAttribute("aria-expanded", "false"); });
     if (FIN.pas) {
       const g = pasStapel.querySelector(`[data-pas="${FIN.pas}"] .pas-glans`);
       if (g && !prefersStil()) { g.classList.remove("pas-flits"); void g.offsetWidth; g.classList.add("pas-flits"); }

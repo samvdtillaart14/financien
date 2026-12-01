@@ -178,7 +178,7 @@
     const dagen = st.geldig_tot ? Math.floor((new Date(st.geldig_tot) - Date.now()) / 864e5) : null;
     const geldig = dagen == null ? "" : dagen < 0 ? " · koppeling verlopen" : ` · geldig nog ${dagen} d`;
     if (st.status === "ok") status("#app-rabo-status", `✓ ${kort(st.laatst || st.at)}${geldig}`, dagen != null && dagen < 14);
-    else if (st.status === "koppelen") status("#app-rabo-status", "Wacht op bevestiging in de Rabo-app…");
+    else if (st.status === "koppelen") status("#app-rabo-status", Date.now() - st.at > 10 * 60e3 ? "Koppelen niet afgerond. Tik op Nu ophalen, of op Koppelen als dat niet werkt." : "Wacht op bevestiging in de Rabo-app…", Date.now() - st.at > 10 * 60e3);
     else if (st.status === "wacht") status("#app-rabo-status", `⏳ ${st.melding}${geldig}`);
     else status("#app-rabo-status", st.melding || "Niet gekoppeld.", st.status !== "los");
   }
@@ -255,7 +255,7 @@
   // On start: fetch again if the last fetch is more than 6 hours old (banks allow about 4 a day without you present)
   function raboAutomatisch() {
     const st = raboLaatst;
-    if (!st || !["ok", "wacht"].includes(st.status) || (st.geldig_tot && new Date(st.geldig_tot) < new Date())) return;
+    if (!st || !["ok", "wacht", "koppelen"].includes(st.status) || (st.geldig_tot && new Date(st.geldig_tot) < new Date())) return;
     const zes = 6 * 3600e3;
     if (Date.now() - (st.laatst || 0) < zes || Date.now() - (Number(ls.get("rabo_auto")) || 0) < zes) return;
     raboNu(true);
@@ -270,7 +270,7 @@
       try { await startTaak({}, "bijwerken.yml"); wacht.push(async (g) => { const b = await leesGist(g, T212_FILE); return b && b.at > t0; }); } catch (e) {}
     }
     const st = raboLaatst;
-    if (st && ["ok", "wacht"].includes(st.status) && !(st.geldig_tot && new Date(st.geldig_tot) < new Date()) && t0 - (Number(ls.get("rabo_auto")) || 0) > 3600e3) {
+    if (st && ["ok", "wacht", "koppelen"].includes(st.status) && !(st.geldig_tot && new Date(st.geldig_tot) < new Date()) && t0 - (Number(ls.get("rabo_auto")) || 0) > 3600e3) {
       ls.set("rabo_auto", String(t0));
       try { await startTaak({ actie: "ophalen" }); wacht.push(async (g) => { const s = await leesRaboStatus(g); return s && s.at > t0; }); } catch (e) {}
     }
@@ -396,6 +396,16 @@
   }));
   document.querySelectorAll("#app-sync-nu").forEach((b) => b.addEventListener("click", sync));
   document.querySelectorAll("#app-koers-nu").forEach((b) => b.addEventListener("click", () => KOERS.fetch(true)));
+  // Version shown in the menu comes from sw.js (VERSION = "YYYY-MM-DD HH:MM"), so it always matches the loaded app
+  async function toonVersie() {
+    const el = $("#app-versie-tekst"); if (!el) return;
+    try {
+      const v = ((await (await fetch("sw.js", { cache: "no-store" })).text()).match(/VERSION = "([^"]+)"/) || [])[1];
+      const m = v && v.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+      el.textContent = "Versie " + (m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).toLocaleString("nl-NL", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : v || "onbekend");
+    } catch (e) { el.textContent = "Versie onbekend"; }
+  }
+  toonVersie();
   document.querySelectorAll("#app-bijwerken").forEach((b) => b.addEventListener("click", async () => {
     status("#app-versie-status", "Bijwerken…");
     try {

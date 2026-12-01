@@ -24,6 +24,12 @@
 .fd-take { font-size: var(--cds-font-size-heading); margin: 0; line-height: 1.45; }
 .fd-take b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
 .fd-oordeel { margin: 0; }
+.fd-o:has(.fd-o-sluit) { position: relative; padding-right: 40px; }
+/* The message at the top always takes one line; on a narrow screen the "Goed bezig!" opener drops off first */
+.fd-o { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 430px) { .fd-o { font-size: 14px; padding-top: 5px; padding-bottom: 5px; } .fd-o-kop { display: none; } }
+.fd-o-sluit { all: unset; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); cursor: pointer; padding: 6px 8px; font-size: .9em; line-height: 1; opacity: .65; }
+.fd-o-sluit:hover, .fd-o-sluit:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
 .fd-o { display: inline-block; border-radius: var(--cds-radius); padding: 6px 12px; font-weight: var(--cds-font-weight-medium); border: 1px solid currentColor; font-variant-numeric: tabular-nums; }
 .fd-o-goed { color: var(--color-ok); }
 .fd-o-quitte { color: var(--color-warn); }
@@ -75,6 +81,10 @@
 .fd-tip-kaart h4 { margin: 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
 .fd-tip-kaart p { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.45; }
 .fd-tip-kaart .fd-bespaar { color: var(--color-ok); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+.fd-tip-kaart .fd-bespaar.fd-gestegen { color: var(--color-bad); }
+.fd-tip-lbl { display: inline-block; vertical-align: 2px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--color-fg-muted); border: 1px solid var(--color-border-line); }
+.fd-tip-lbl.nieuw { color: var(--color-warn); border-color: currentColor; }
+.fd-tip-opgelost { color: var(--color-ok); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm); }
 .fd-seg { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: calc(-1 * var(--cds-gap-md)); }
 .fd-seg-btn { font: inherit; font-size: var(--cds-font-size-caption); border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg-muted); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
 .fd-seg-btn[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
@@ -365,6 +375,15 @@
 /* ================= Passen (wallet) ================= */
 .pas-wrap { display: flex; flex-direction: column; align-items: center; gap: var(--cds-gap-lg); }
 .pas-kop { width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 28px; }
+.pas-kop { justify-content: flex-start; align-items: center; }
+.pas-kop .pas-terug { margin-left: auto; }
+.pas-zoek { all: unset; box-sizing: border-box; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); flex: none; }
+.pas-zoek svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.pas-zoek.aan { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+.pas-zoek:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+#uitgaven.uitg-zoeken .pas-stapel, #uitgaven.uitg-zoeken .pas-detail, #uitgaven.uitg-zoeken .pas-terug, #uitgaven.uitg-zoeken > h2 { display: none !important; }
+.fd-uitg-rij.zoek-intern { opacity: .55; }
+#uitgaven.uitg-zoeken .pas-zoek { margin-left: auto; }
 .pas-kop h2 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
 .pas-terug { font: inherit; font-size: var(--cds-font-size-caption); background: none; border: 0; color: var(--color-fg-muted); cursor: pointer; padding: 4px 0; display: inline-flex; align-items: center; gap: 4px; opacity: 0; pointer-events: none; transition: opacity .3s; }
 .pas-open .pas-terug { opacity: 1; pointer-events: auto; }
@@ -469,9 +488,9 @@
     <header class="fd-head" id="kop">
       <h1>Huishoudfinanciën</h1>
       <p class="fd-oordeel" id="oordeel" data-show="data">
-        <span class="fd-o fd-o-goed" data-oordeel="goed" hidden>Goed bezig! In <span data-draw="t-maand">—</span> hield je <b data-draw="o-plus" data-source="kpi" data-field="saldo" data-row="0">—</b> over.</span>
+        <span class="fd-o fd-o-goed" data-oordeel="goed" hidden><span class="fd-o-kop">Goed bezig! </span>In <span data-draw="t-maand">—</span> hield je <b data-draw="o-plus" data-source="kpi" data-field="saldo" data-row="0">—</b> over.</span>
         <span class="fd-o fd-o-quitte" data-oordeel="quitte" hidden>Je speelde in <span data-draw="t-maand">—</span> ongeveer quitte: <b data-draw="o-quitte" data-source="kpi" data-field="saldo" data-row="0">—</b>.</span>
-        <span class="fd-o fd-o-min" data-oordeel="min" hidden>Let op: in <span data-draw="t-maand">—</span> gaf je <b data-draw="o-min" data-source="kpi" data-field="saldo" data-row="0">—</b> meer uit dan er binnenkwam.</span>
+        <span class="fd-o fd-o-min" data-oordeel="min" hidden><span class="fd-o-kop">Let op: </span>in <span data-draw="t-maand">—</span> gaf je <b data-draw="o-min" data-source="kpi" data-field="saldo" data-row="0">—</b> meer uit dan er binnenkwam.</span>
       </p>
     </header>
     <section class="fd-upload" id="afschrift-toevoegen" aria-label="Afschrift toevoegen">
@@ -510,6 +529,7 @@
     <div class="pas-kop">
       <h2 id="pas-titel">Mijn passen</h2>
       <button type="button" class="pas-terug" id="pas-terug"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Alle passen</button>
+      <button type="button" class="pas-zoek" id="uitg-zoek-knop" aria-label="Zoeken in al je transacties" aria-expanded="false" aria-controls="uitg-zoek"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
     </div>
     <div class="pas-stapel" id="pas-stapel">
       <button type="button" class="pas pas-debit" data-pas="debit" aria-label="Rabobank Debit, eindigt op 9975. Toon recente uitgaven">
@@ -569,7 +589,8 @@
     </div>
   </section>
     <h2><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Alle uitgaven</h2>
-    <input class="fd-input fd-input-wide" id="uitg-zoek" type="search" placeholder="Zoek op naam, omschrijving of categorie" aria-label="Zoek in uitgaven">
+    <input class="fd-input fd-input-wide" id="uitg-zoek" type="search" placeholder="Naam, bedrag of rekeningnummer" aria-label="Zoek op naam, bedrag of rekeningnummer" autocomplete="off" enterkeyhint="search">
+    <p class="fd-sub" id="uitg-zoek-aantal" aria-live="polite"></p>
     <div class="fd-uitg" data-draw="uitg-lijst" data-source="transacties"></div>
     <p class="fd-sub"><button class="fd-btn fd-btn-small" type="button" id="uitg-meer">Toon meer</button></p>
   </section>
@@ -756,14 +777,16 @@
     </div>
     <div data-draw="reis-detail"></div>
     <p class="fd-sub" data-draw="save-status" aria-live="polite"></p>
+    <details class="fd-uitklap" id="reis-toevoegen">
+    <summary class="fd-btn fd-btn-small">+ Reis toevoegen</summary>
     <form class="fd-form" id="reis-form" aria-label="Reis toevoegen">
-      <label class="fd-sub" for="reis-naam">Reis toevoegen</label>
       <input class="fd-input fd-input-wide" id="reis-naam" type="text" placeholder="Naam, bijv. Lissabon oud en nieuw" aria-label="Naam van de reis">
       <input class="fd-input" id="reis-van" type="date" min="2015-01-01" max="2035-12-31" aria-label="Eerste dag">
       <input class="fd-input" id="reis-tot" type="date" min="2015-01-01" max="2035-12-31" aria-label="Laatste dag">
       <button class="fd-btn" type="submit" id="reis-opslaan">Toevoegen</button>
     </form>
     <div class="fd-sub" data-draw="reis-suggesties"></div>
+    </details>
   </section>
 
   <section class="fd-section fd-verborgen" id="transacties" data-show="data" aria-hidden="true">
@@ -875,7 +898,7 @@
     </div>
     <p class="app-h">Versie</p>
     <div class="app-btns">
-      <span class="app-status">Versie 26-11-2026 23:45</span>
+      <span class="app-status" id="app-versie-tekst">Versie …</span>
       <button type="button" class="fd-btn fd-btn-small" id="app-bijwerken">App bijwerken</button>
     </div>
     <p class="app-status" id="app-versie-status" aria-live="polite"></p>
