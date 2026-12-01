@@ -402,8 +402,9 @@ html { overscroll-behavior-y: none; }
 
 /* Phone card tables: cells take no extra padding (the row has it), so rows stay compact */
 @media (max-width: 560px) {
-  #dash-root :is(table:has(> tbody[data-draw="vaste-tabel"]), table:has(> tbody[data-draw="verwacht-tabel"]), table:has(> tbody[data-draw="reizen-tabel"]), table:has(> tbody[data-draw="tx-tabel"]), table:has(> tbody[data-draw="review"])) tr:not(.fd-groep) > td { padding: 0; }
+  #dash-root :is(table:has(> tbody[data-draw="vaste-tabel"]), table:has(> tbody[data-draw="verwacht-tabel"]), table:has(> tbody[data-draw="reizen-tabel"]), table:has(> tbody[data-draw="tx-tabel"]), table:has(> tbody[data-draw="review"]), table:has(> tbody[data-draw="vm-pos-tabel"])) tr:not(.fd-groep) > td { padding: 0; }
   #dash-root :is(table:has(> tbody[data-draw="vaste-tabel"]), table:has(> tbody[data-draw="verwacht-tabel"]), table:has(> tbody[data-draw="reizen-tabel"]), table:has(> tbody[data-draw="tx-tabel"]), table:has(> tbody[data-draw="review"])) tr:not(.fd-groep) { padding: 8px 4px; row-gap: 2px; }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr:not(.fd-groep) { padding-top: 8px; padding-bottom: 8px; row-gap: 2px; }
   /* Komende 2 maanden: name | amount on one line, date · note on the next */
   #dash-root table:has(> tbody[data-draw="verwacht-tabel"]) tr {
     grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "w w b" "d o o"; column-gap: 6px;
@@ -434,4 +435,15 @@ html { overscroll-behavior-y: none; }
   #dash-root table.fd-reis-tbl tr > td:nth-child(4) { grid-area: b; text-align: right; font-weight: var(--cds-font-weight-medium); white-space: nowrap; }
   #dash-root table.fd-reis-tbl tr > td:nth-child(5) { grid-area: k; text-align: right; }
   #dash-root table.fd-reis-tbl tr > td:nth-child(5) .fd-btn { min-height: 28px; padding: 2px 8px; font-size: 12px; white-space: nowrap; }
+}
+
+/* Positions on the phone: pie marker as a small icon next to the name, so each position takes two lines */
+@media (max-width: 560px) {
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(1) { display: flex; align-items: center; min-width: 0; }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(1) .fd-party { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) .vm-pie { flex: none; font-size: 0; gap: 0; padding: 3px; margin-left: 6px; }
+}
+@media (max-width: 560px) {
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(1) { flex-wrap: wrap; row-gap: 2px; }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(1) .fd-chip { flex: 0 1 auto; max-width: 100%; font-size: 12px; margin: 0; }
 }
