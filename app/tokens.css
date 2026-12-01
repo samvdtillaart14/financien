@@ -399,3 +399,14 @@ html { overscroll-behavior-y: none; }
 /* Card lists: transfers between own accounts and to investments, shown grey (not counted as spending) */
 .fd-uitg-rij.pas-intern { opacity: .5; }
 .fd-uitg-rij.pas-intern .b { color: var(--color-fg-muted) !important; }
+
+/* Phone card tables: cells take no extra padding (the row has it), so rows stay compact */
+@media (max-width: 560px) {
+  #dash-root :is(table:has(> tbody[data-draw="vaste-tabel"]), table:has(> tbody[data-draw="verwacht-tabel"]), table:has(> tbody[data-draw="reizen-tabel"]), table:has(> tbody[data-draw="tx-tabel"]), table:has(> tbody[data-draw="review"])) tr:not(.fd-groep) > td { padding: 0; }
+  #dash-root :is(table:has(> tbody[data-draw="vaste-tabel"]), table:has(> tbody[data-draw="verwacht-tabel"]), table:has(> tbody[data-draw="reizen-tabel"]), table:has(> tbody[data-draw="tx-tabel"]), table:has(> tbody[data-draw="review"])) tr:not(.fd-groep) { padding: 8px 4px; row-gap: 2px; }
+  /* Komende 2 maanden: name | amount on one line, date · note on the next */
+  #dash-root table:has(> tbody[data-draw="verwacht-tabel"]) tr {
+    grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "w w b" "d o o"; column-gap: 6px;
+  }
+  #dash-root table:has(> tbody[data-draw="verwacht-tabel"]) tr > td:nth-child(5):not(:empty)::before { content: "· "; }
+}
