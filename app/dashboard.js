@@ -1869,11 +1869,11 @@
       return out.sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
     }
     const d = dash.data("transacties"); if (d.status !== "ok") return null;
-    let rows = d.data.filter((t) => (soort === "alles" ? t.soort === "uitgaven" || t.soort === "inkomsten" : t.soort === soort) && (id === "credit" ? t.rekening.startsWith("CC") : t.rekening && !t.rekening.startsWith("CC")));
+    let rows = d.data.filter((t) => (soort === "alles" ? true : t.soort === soort) && (id === "credit" ? t.rekening.startsWith("CC") : t.rekening && !t.rekening.startsWith("CC")));
     if (id === "credit") { const eigen = rows.filter((t) => t.rekening.endsWith(PASSEN.credit.eind)); if (eigen.length) rows = eigen; }
     return rows.sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
   }
-  const pasMaandSom = (rows, m) => { const s = rows.filter((t) => t.datum && t.datum.startsWith(m)).reduce((a, t) => a + t.bedrag, 0); return FIN.pasSoort === "uitgaven" ? -s : s; };
+  const pasMaandSom = (rows, m) => { const s = rows.filter((t) => t.datum && t.datum.startsWith(m) && t.soort !== "intern").reduce((a, t) => a + t.bedrag, 0); return FIN.pasSoort === "uitgaven" ? -s : s; };
   const pasBedrag = (v) => (FIN.pasSoort === "alles" ? signed(v, eur) : eur(v));
   document.querySelectorAll("[data-pas-soort]").forEach((b) => b.addEventListener("click", () => {
     FIN.pasSoort = b.dataset.pasSoort; FIN.pasLimit = 40; FIN.pasAnim = true;
@@ -2039,17 +2039,17 @@
       el.append(m); return;
     }
     const lijst = rows.slice(0, FIN.pasLimit);
-    const perDag = d3.rollup(rows, (v) => v.reduce((t, x) => t + x.bedrag, 0), (t) => t.datum);
+    const perDag = d3.rollup(rows, (v) => v.reduce((t, x) => t + (x.soort === "intern" ? 0 : x.bedrag), 0), (t) => t.datum);
     let dag = null, i = 0;
     for (const t of lijst) {
       if (t.datum !== dag) {
         dag = t.datum;
         const h = document.createElement("div"); h.className = "fd-uitg-dag";
         const a = document.createElement("span"); a.textContent = dagLang(dag);
-        const b = document.createElement("span"); b.textContent = signed(perDag.get(dag), eur2);
+        const b = document.createElement("span"); b.textContent = rows.some((x) => x.datum === dag && x.soort !== "intern") ? signed(perDag.get(dag), eur2) : "";
         h.append(a, b); el.append(h);
       }
-      const r = document.createElement("div"); r.className = "fd-uitg-rij" + (t.key ? " fd-click" : "");
+      const r = document.createElement("div"); r.className = "fd-uitg-rij" + (t.key ? " fd-click" : "") + (t.soort === "intern" ? " pas-intern" : "");
       r.style.setProperty("--i", String(Math.min(i++, 20)));
       const b = document.createElement("span"); b.className = "b" + (t.bedrag > 0 ? " plus" : ""); b.textContent = signed(t.bedrag, eur2);
       const o = document.createElement("div"); o.className = "o";
