@@ -395,3 +395,7 @@ html { overscroll-behavior-y: none; }
 
 /* Vermogen: total on its own row, Rabobank / Trading 212 cards in pairs below */
 #vermogen .fd-cards > .fd-card:first-child { grid-column: 1 / -1; }
+
+/* Card lists: transfers between own accounts and to investments, shown grey (not counted as spending) */
+.fd-uitg-rij.pas-intern { opacity: .5; }
+.fd-uitg-rij.pas-intern .b { color: var(--color-fg-muted) !important; }

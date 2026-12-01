@@ -246,7 +246,7 @@
 
   .fd-card { padding: var(--cds-pad-md); }
   /* Tables become compact rows: name and amount on top, details below */
-  :is(table:has(> tbody[data-draw="vaste-tabel"]), table:has(> tbody[data-draw="verwacht-tabel"]), table:has(> tbody[data-draw="reizen-tabel"]), table:has(> tbody[data-draw="tx-tabel"]), table:has(> tbody[data-draw="vm-pos-tabel"])) {
+  :is(table:has(> tbody[data-draw="vaste-tabel"]), table:has(> tbody[data-draw="verwacht-tabel"]), table:has(> tbody[data-draw="reizen-tabel"]), table:has(> tbody[data-draw="tx-tabel"]), table:has(> tbody[data-draw="vm-pos-tabel"]), table:has(> tbody[data-draw="review"])) {
     display: block;
     & thead { display: none; }
     & tbody { display: block; }
@@ -289,6 +289,20 @@
     & > td:nth-child(8) { grid-area: d; text-align: right; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
     & > td:nth-child(8)::after { content: " per dag"; }
     & > td:is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(6)) { display: none; }
+  }
+  /* Te beoordelen: tegenpartij | totaal, waarom | aantal, categorie | opslaan */
+  table:has(> tbody[data-draw="review"]) tr {
+    grid-template-areas: "n t" "w a" "c b";
+    row-gap: 6px;
+    & > td:nth-child(1) { grid-area: n; }
+    & > td:nth-child(2) { grid-area: a; text-align: right; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+    & > td:nth-child(2)::after { content: "×"; }
+    & > td:nth-child(3) { grid-area: t; text-align: right; font-weight: var(--cds-font-weight-medium); white-space: nowrap; }
+    & > td:nth-child(4) { grid-area: w; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+    & > td:nth-child(5) { grid-area: c; }
+    & > td:nth-child(5) select { width: 100%; }
+    & > td:nth-child(6) { grid-area: b; }
+    & > td[colspan] { grid-column: 1 / -1; grid-area: auto; }
   }
   /* Transacties: tegenpartij | bedrag, categorie | datum */
   table:has(> tbody[data-draw="tx-tabel"]) tr {
@@ -392,6 +406,18 @@
 .pas-debit .pas-in::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 3.3%; background: #0a57ff; }
 .pas-debit .pas-rabo em { color: #8a8a8a; }
 .pas-debit .pas-nr { color: #222; }
+.pas-kleed .pas-in { background: linear-gradient(160deg, #ef4b43 0%, #d0302d 50%, #a81f24 100%); }
+.pas-kleed .pas-in::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 3.3%; background: linear-gradient(90deg, #95171b, #7f1216); }
+.pas-kleed .pas-rabo b, .pas-spaar .pas-rabo b { color: #fff; }
+.pas-kleed .pas-rabo em { color: #ffd3cf; }
+.pas-spaar .pas-in { background: linear-gradient(160deg, #3c6df0 0%, #1d47c9 50%, #12308f 100%); }
+.pas-spaar .pas-in::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 3.3%; background: linear-gradient(90deg, #0f2a7d, #0b2168); }
+.pas-spaar .pas-rabo em { color: #cddbff; }
+.pas-kleed .pas-nr, .pas-spaar .pas-nr { color: #fff; text-shadow: 0 1px 1px rgba(10, 10, 60, .35); }
+.pas-kleed .pas-tag, .pas-spaar .pas-tag { background: rgba(255,255,255,.22); color: #fff; }
+.pas-rek { display: flex; align-items: center; gap: 8px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.pas-rek[hidden] { display: none; }
+.pas-rek select { flex: 1 1 auto; min-width: 0; }
 .pas-tag { position: absolute; left: 7%; top: 9%; font: 600 12px/1 "Segoe UI", system-ui, sans-serif; padding: 5px 9px; border-radius: 999px; background: rgba(255,255,255,.55); color: #2a2a2a; backdrop-filter: blur(6px); opacity: 0; transform: translateY(-4px); transition: opacity .4s .25s, transform .4s .25s; font-variant-numeric: tabular-nums; }
 .pas-t212 .pas-tag { top: auto; bottom: 24%; background: rgba(255,255,255,.12); color: #eee; }
 .pas-stapel:not(.pas-open) .pas-tag:not(:empty), .pas.pas-actief .pas-tag:not(:empty) { opacity: 1; transform: none; }
@@ -515,9 +541,28 @@
           <span class="pas-glans"></span>
         </span>
       </button>
+      <button type="button" class="pas pas-kleed" data-pas="kleedgeld" aria-label="Rabobank Kleedgeld. Toon transacties">
+        <span class="pas-in">
+          <svg class="pas-lijn" viewBox="0 0 400 252" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120 C 80 60, 190 90, 260 150 S 360 230, 400 210" stroke="#ff8a80" stroke-width="1.5"/><path d="M300 0 C 280 90, 330 170, 400 190" stroke="#ff8a80" stroke-width="1.5"/></svg>
+          <span class="pas-rabo"><b>Rabobank</b><em>Kleedgeld</em><svg class="pas-emb" viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="34" rx="18" ry="8" fill="#f28a1d"/><ellipse cx="20" cy="33" rx="12" ry="4.5" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M20 4a2.6 2.6 0 1 1 0 .1M17 9h6l-1 11 2 12h-2.5L20 22l-1.5 10H16l2-12z" fill="#0e1a9c"/></svg></span>
+          <span class="pas-tag" data-pas-tag="kleedgeld"></span>
+          <span class="pas-nr"><i>••••</i><span data-pas-nr="kleedgeld"></span></span>
+          <span class="pas-glans"></span>
+        </span>
+      </button>
+      <button type="button" class="pas pas-spaar" data-pas="spaar" aria-label="Rabobank Spaarrekening. Toon transacties">
+        <span class="pas-in">
+          <svg class="pas-lijn" viewBox="0 0 400 252" preserveAspectRatio="none" aria-hidden="true"><path d="M0 200 C 120 120, 220 160, 300 90 S 380 20, 400 30" stroke="#8fb3ff" stroke-width="1.5"/><path d="M60 252 C 90 160, 40 70, 0 40" stroke="#8fb3ff" stroke-width="1.5"/></svg>
+          <span class="pas-rabo"><b>Rabobank</b><em>Spaarrekening</em><svg class="pas-emb" viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="34" rx="18" ry="8" fill="#f28a1d"/><ellipse cx="20" cy="33" rx="12" ry="4.5" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M20 4a2.6 2.6 0 1 1 0 .1M17 9h6l-1 11 2 12h-2.5L20 22l-1.5 10H16l2-12z" fill="#0e1a9c"/></svg></span>
+          <span class="pas-tag" data-pas-tag="spaar"></span>
+          <span class="pas-nr"><i>••••</i><span data-pas-nr="spaar"></span></span>
+          <span class="pas-glans"></span>
+        </span>
+      </button>
     </div>
     <div class="pas-detail" id="pas-detail" hidden aria-live="polite">
       <div class="fd-seg pas-soort" role="group" aria-label="Alles, uitgaven of inkomsten" style="margin-bottom:0"><button type="button" class="fd-seg-btn" data-pas-soort="alles" aria-pressed="true" title="Alles">Alles</button><button type="button" class="fd-seg-btn" data-pas-soort="uitgaven" aria-pressed="false" title="Uitgaven"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span class="vh">Uitgaven</span></button><button type="button" class="fd-seg-btn" data-pas-soort="inkomsten" aria-pressed="false" title="Inkomsten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg><span class="vh">Inkomsten</span></button></div>
+      <div class="pas-rek" id="pas-rek-rij" hidden><label for="pas-rek">Rekening</label><select class="dash-select" id="pas-rek"></select></div>
       <div class="pas-som" data-draw="pas-som" data-source="transacties"></div>
       <div class="fd-uitg" data-draw="pas-lijst" data-source="transacties"></div>
       <p class="fd-sub"><button class="fd-btn fd-btn-small" type="button" id="pas-meer">Toon meer</button></p>
