@@ -814,7 +814,11 @@
         const i = rows.findIndex((r) => r.maand === k);
         if ((rows.length - 1 - i) % every) return "";
         return i === 0 || k.endsWith("-01") ? mShortY(k) : mShort(k);
-      }));
+      })).call((g) => {
+        // Keep the outermost month labels inside the chart on a narrow screen
+        const t = g.selectAll(".tick text").filter(function () { return this.textContent; }).nodes();
+        if (t.length) { d3.select(t[t.length - 1]).attr("text-anchor", "end").attr("dx", x.bandwidth() / 2); d3.select(t[0]).attr("text-anchor", "start").attr("dx", -x.bandwidth() / 2); }
+      });
       const cols = { inkomsten: dash.colors[0], uitgaven: dash.colors[1] };
       svg.append("g").selectAll("g").data(rows).join("g").attr("transform", (r) => `translate(${x(r.maand)},0)`)
         .selectAll("rect").data((r) => ["inkomsten", "uitgaven"].map((k) => ({ k, v: Math.max(0, r[k]) }))).join("rect")
@@ -839,14 +843,18 @@
       if (!chartState(el, made, d, "Geen uitgaven in die maand.")) return;
       const rows = d.data, { svg, tip } = made;
       svg.selectAll("*").remove();
-      const W = Math.max(280, el.clientWidth), H = rows.length * 28 + 8;
+      const W = Math.max(260, el.clientWidth);
+      // Phone: the category name sits above its bar, so long names never run off the screen
+      const smal = W < 480, kop = smal ? 18 : 0, stap = smal ? 40 : 28;
+      const H = rows.length * stap + 8;
       svg.attr("viewBox", `0 0 ${W} ${H}`).attr("height", H).attr("role", "img").attr("aria-label", "Liggende staven met uitgaven per categorie, met het maandgemiddelde als streep");
-      const ml = Math.ceil(measure(svg, rows.map((r) => r.categorie))) + 10;
+      const ml = smal ? 0 : Math.ceil(measure(svg, rows.map((r) => r.categorie))) + 10;
       const mr = Math.ceil(measure(svg, rows.map((r) => eur(r.laatste)))) + 8;
       const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => Math.max(r.laatste, r.gemiddeld)) || 1]).range([ml, W - mr]);
-      const y = d3.scaleBand().domain(rows.map((r) => r.categorie)).range([4, H - 4]).padding(0.28);
+      const y = d3.scaleBand().domain(rows.map((r) => r.categorie)).range([4 + kop, H - 4]).paddingInner(smal ? (stap - 14) / stap : 0.28).paddingOuter(smal ? 0 : 0.14);
       const g = svg.append("g").selectAll("g").data(rows).join("g").attr("transform", (r) => `translate(0,${y(r.categorie)})`);
-      g.append("text").attr("x", ml - 10).attr("y", y.bandwidth() / 2).attr("dy", "0.35em").attr("text-anchor", "end").text((r) => r.categorie);
+      if (smal) g.append("text").attr("x", 0).attr("y", -5).style("fill", "var(--color-fg-muted)").text((r) => r.categorie);
+      else g.append("text").attr("x", ml - 10).attr("y", y.bandwidth() / 2).attr("dy", "0.35em").attr("text-anchor", "end").text((r) => r.categorie);
       g.append("rect").attr("x", ml).attr("height", y.bandwidth()).attr("width", (r) => Math.max(1, x(Math.max(0, r.laatste)) - ml)).attr("rx", 1.5)
         .style("fill", (r) => (r.laatste > r.gemiddeld * 1.25 && r.laatste - r.gemiddeld > 25 ? "var(--cds-chart-status-critical)" : dash.colors[1]));
       g.append("line").attr("x1", (r) => x(Math.max(0, r.gemiddeld))).attr("x2", (r) => x(Math.max(0, r.gemiddeld))).attr("y1", -3).attr("y2", y.bandwidth() + 3).style("stroke", "var(--cds-chart-reference)").style("stroke-width", 2);
