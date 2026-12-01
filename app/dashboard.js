@@ -1869,9 +1869,24 @@
       return out.sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
     }
     const d = dash.data("transacties"); if (d.status !== "ok") return null;
-    let rows = d.data.filter((t) => (soort === "alles" ? true : t.soort === soort) && (id === "credit" ? t.rekening.startsWith("CC") : t.rekening && !t.rekening.startsWith("CC")));
+    // Own transfers and investments are always listed (grey): with the money going out under uitgaven, coming in under inkomsten
+    let rows = d.data.filter((t) => (soort === "alles" ? true : t.soort === soort || (t.soort === "intern" && (soort === "uitgaven" ? t.bedrag < 0 : t.bedrag > 0))) && (id === "credit" ? t.rekening.startsWith("CC") : t.rekening && !t.rekening.startsWith("CC")));
     if (id === "credit") { const eigen = rows.filter((t) => t.rekening.endsWith(PASSEN.credit.eind)); if (eigen.length) rows = eigen; }
+    if (id === "debit") { const rek = betaalRekening(d.data); rows = rows.filter((t) => rek.has(t.rekening)); }
     return rows.sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
+  }
+  // The debit card belongs to the current account only (not the savings account): the account named "betaal…" in your
+  // account names, otherwise the non-savings account with the most transactions.
+  function betaalRekening(alle) {
+    const i = dash.data("instellingen");
+    const namen = (i.status === "ok" && i.data[0] && parseJ(i.data[0].rekening_namen)) || {};
+    const naam = (a) => String(namen[a.slice(-4)] || "");
+    const rek = [...new Set(alle.map((t) => t.rekening).filter((a) => a && !a.startsWith("CC")))];
+    const betaal = rek.filter((a) => /betaal/i.test(naam(a)));
+    if (betaal.length) return new Set(betaal);
+    const tel = d3.rollup(alle.filter((t) => rek.includes(t.rekening) && !/spaar/i.test(naam(t.rekening))), (v) => v.length, (t) => t.rekening);
+    const top = [...tel].sort((x, y) => y[1] - x[1])[0];
+    return new Set(top ? [top[0]] : rek);
   }
   const pasMaandSom = (rows, m) => { const s = rows.filter((t) => t.datum && t.datum.startsWith(m) && t.soort !== "intern").reduce((a, t) => a + t.bedrag, 0); return FIN.pasSoort === "uitgaven" ? -s : s; };
   const pasBedrag = (v) => (FIN.pasSoort === "alles" ? signed(v, eur) : eur(v));
