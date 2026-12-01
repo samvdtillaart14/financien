@@ -1823,7 +1823,11 @@
   function openDetail(key) {
     FIN.detail = key;
     dash.draw("tx-detail");
-    document.querySelectorAll("#tx-detail").forEach((d) => { if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } } });
+    document.querySelectorAll("#tx-detail").forEach((d) => {
+      if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } }
+      // Focus the sheet itself, not the category picker (on iPhone a focused picker opens by itself)
+      const body = d.querySelector(".fd-sheet-body"); if (body) { body.tabIndex = -1; body.focus({ preventScroll: true }); }
+    });
   }
   const sluitDetail = () => document.querySelectorAll("#tx-detail").forEach((d) => { if (d.open) d.close(); });
   document.querySelectorAll("#tx-detail-sluit").forEach((b) => b.addEventListener("click", sluitDetail));
