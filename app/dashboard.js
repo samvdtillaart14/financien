@@ -1225,7 +1225,7 @@
       if (!rows.length) return;
       const h4 = document.createElement("h4"); h4.textContent = `${titel} · ${signed(rows.reduce((s, t) => s + t.bedrag, 0))}`; box.append(h4);
       const wrap = document.createElement("div"); wrap.className = "fd-tablewrap";
-      const tbl = document.createElement("table"); tbl.className = "fd-table";
+      const tbl = document.createElement("table"); tbl.className = "fd-table fd-reis-tbl";
       for (const t of rows) {
         const tr = tbl.insertRow();
         tr.insertCell().textContent = dKort(t.datum);
@@ -1255,7 +1255,7 @@
     const h4 = document.createElement("h4"); h4.textContent = kand.length ? "Hoort dit er misschien ook bij?" : "Geen andere betalingen gevonden die bij deze reis lijken te horen."; box.append(h4);
     if (kand.length) {
       const wrap = document.createElement("div"); wrap.className = "fd-tablewrap";
-      const tbl = document.createElement("table"); tbl.className = "fd-table";
+      const tbl = document.createElement("table"); tbl.className = "fd-table fd-reis-tbl";
       for (const t of kand) {
         const tr = tbl.insertRow();
         tr.insertCell().textContent = dKort(t.datum);

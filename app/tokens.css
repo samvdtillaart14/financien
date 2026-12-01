@@ -415,3 +415,23 @@ html { overscroll-behavior-y: none; }
 .fd-uitklap > summary { list-style: none; display: inline-flex; align-items: center; cursor: pointer; }
 .fd-uitklap > summary::-webkit-details-marker { display: none; }
 .fd-uitklap[open] > summary { margin-bottom: var(--cds-gap-sm); background: var(--color-panel); }
+
+/* Trip detail on the phone: one compact row per payment (name | amount, date · description, button) */
+@media (max-width: 560px) {
+  #dash-root .fd-reis .fd-tablewrap { overflow: visible; }
+  #dash-root table.fd-reis-tbl { display: block; }
+  #dash-root table.fd-reis-tbl tbody { display: block; }
+  #dash-root table.fd-reis-tbl tr {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "n n b" "d o k"; align-items: center;
+    column-gap: 6px; row-gap: 2px; padding: 8px 2px; border-bottom: 1px solid var(--color-border-line);
+  }
+  #dash-root table.fd-reis-tbl tr > td { display: block; border: 0; padding: 0; text-align: left; white-space: normal; min-width: 0; }
+  #dash-root table.fd-reis-tbl tr > td:nth-child(1) { grid-area: d; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); white-space: nowrap; }
+  #dash-root table.fd-reis-tbl tr > td:nth-child(2) { grid-area: n; overflow: hidden; }
+  #dash-root table.fd-reis-tbl tr > td:nth-child(2) .fd-party { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #dash-root table.fd-reis-tbl tr > td:nth-child(3) { grid-area: o; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #dash-root table.fd-reis-tbl tr > td:nth-child(3):not(:empty)::before { content: "· "; }
+  #dash-root table.fd-reis-tbl tr > td:nth-child(4) { grid-area: b; text-align: right; font-weight: var(--cds-font-weight-medium); white-space: nowrap; }
+  #dash-root table.fd-reis-tbl tr > td:nth-child(5) { grid-area: k; text-align: right; }
+  #dash-root table.fd-reis-tbl tr > td:nth-child(5) .fd-btn { min-height: 28px; padding: 2px 8px; font-size: 12px; white-space: nowrap; }
+}
