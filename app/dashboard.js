@@ -453,13 +453,16 @@
     inputs: ["afschriften"],
     fn: (afschriften) => {
       const parse = (v) => { if (typeof v !== "string") return v; try { return JSON.parse(v); } catch (e) { return null; } };
-      const last = new Map();
+      const last = new Map(), alle = [];
       for (const m of afschriften || []) for (const t of parse(m.tx) || []) {
+        alle.push(t);
         if (!t.a || t.a.startsWith("CC") || t.s == null) continue;
         const k = [t.d, Number(t.v) || 0], cur = last.get(t.a);
         if (!cur || k[0] > cur.k[0] || (k[0] === cur.k[0] && k[1] > cur.k[1])) last.set(t.a, { k, s: t.s, d: t.d });
       }
-      return [...last].map(([a, x]) => ({ rekening: a, datum: x.d, saldo: x.s })).sort((a, b) => b.saldo - a.saldo);
+      // Transfers from your other accounts after this account's latest statement (e.g. the monthly transfer to savings)
+      const erbij = (a, d) => alle.filter((t) => t.t === a && t.a && t.a !== a && !t.a.startsWith("CC") && t.d > d).reduce((s, t) => s - t.b, 0);
+      return [...last].map(([a, x]) => ({ rekening: a, datum: x.d, saldo: Math.round((x.s + erbij(a, x.d)) * 100) / 100 })).sort((a, b) => b.saldo - a.saldo);
     }
   });
 
@@ -1849,7 +1852,8 @@
     credit: { naam: "Rabobank Credit", eind: "2561" },
     t212: { naam: "Trading 212", eind: "7823" },
     debit: { naam: "Rabobank Debit", eind: "9975" },
-    spaar: { naam: "Rabobank Sparen", eind: "" }
+    kleedgeld: { naam: "Kleedgeld", eind: "", zoek: /kleed/i },
+    spaar: { naam: "Spaarrekening", eind: "", zoek: /spaar/i }
   };
   FIN.pas = null; FIN.pasLimit = 40; FIN.pasSoort = "alles";
   // Expenses (with refunds) or income for one card, newest first. Returns null while data is loading.
@@ -1874,19 +1878,36 @@
     let rows = d.data.filter((t) => (soort === "alles" ? true : t.soort === soort || (t.soort === "intern" && (soort === "uitgaven" ? t.bedrag < 0 : t.bedrag > 0))) && (id === "credit" ? t.rekening.startsWith("CC") : t.rekening && !t.rekening.startsWith("CC")));
     if (id === "credit") { const eigen = rows.filter((t) => t.rekening.endsWith(PASSEN.credit.eind)); if (eigen.length) rows = eigen; }
     if (id === "debit") { const rek = betaalRekening(d.data); rows = rows.filter((t) => rek.has(t.rekening)); }
-    if (id === "spaar") { const rek = spaarRekening(d.data); rows = rows.filter((t) => rek.has(t.rekening)); }
+    if (id === "spaar" || id === "kleedgeld") return eigenPasTx(id, d.data, soort);
     return rows.sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
   }
   // The debit card belongs to the current account only (not the savings account): the account named "betaal…" in your
   // account names, otherwise the non-savings account with the most transactions.
-  // Savings card: the account(s) named "spaar…" in your account names
-  function spaarRekening(alle) {
-    const i = dash.data("instellingen");
-    const namen = (i.status === "ok" && i.data[0] && parseJ(i.data[0].rekening_namen)) || {};
-    return new Set([...new Set(alle.map((t) => t.rekening))].filter((a) => a && !a.startsWith("CC") && /spaar/i.test(String(namen[a.slice(-4)] || ""))));
+  // Savings and kleedgeld cards: the account you picked on the card, otherwise the one whose name matches
+  const rekNamen = () => { const i = dash.data("instellingen"); return (i.status === "ok" && i.data[0] && parseJ(i.data[0].rekening_namen)) || {}; };
+  const pasKeuze = () => { const i = dash.data("instellingen"); return (i.status === "ok" && i.data[0] && parseJ(i.data[0].pas_rekening)) || {}; };
+  const eigenRekeningen = (alle) => [...new Set(alle.map((t) => t.rekening).filter((a) => a && !a.startsWith("CC")))].sort();
+  function pasRekening(id, alle) {
+    const keuze = pasKeuze();
+    if (keuze[id]) return keuze[id];
+    const namen = rekNamen(), bezet = new Set(Object.values(keuze));
+    return eigenRekeningen(alle).find((a) => PASSEN[id].zoek.test(String(namen[a.slice(-4)] || "")) && !bezet.has(a)
+      && !(id === "spaar" && PASSEN.kleedgeld.zoek.test(String(namen[a.slice(-4)] || "")))) || null;
+  }
+  // Rows of that account plus the transfers seen on your other accounts that are not on its own statement yet
+  function eigenPasTx(id, alle, soort) {
+    const X = pasRekening(id, alle); if (!X) return [];
+    const eigen = alle.filter((t) => t.rekening === X);
+    const namen = rekNamen();
+    const dag = (d) => Date.parse(d) / 864e5;
+    const spiegel = alle.filter((t) => t.tegenrekening === X && t.rekening !== X && !t.rekening.startsWith("CC"))
+      .filter((t) => !eigen.some((e) => Math.abs(e.bedrag + t.bedrag) < 0.005 && Math.abs(dag(e.datum) - dag(t.datum)) <= 3))
+      .map((t) => ({ ...t, bedrag: -t.bedrag, rekening: X, tegenrekening: t.rekening, tegenpartij: namen[t.rekening.slice(-4)] || "Eigen rekening", soort: "intern", afgeleid: true }));
+    return [...eigen, ...spiegel].filter((t) => soort === "alles" || (soort === "uitgaven" ? t.bedrag < 0 : t.bedrag > 0))
+      .sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
   }
   // On the savings card the transfers are the point: shown normally and counted
-  const telIntern = () => FIN.pas === "spaar";
+  const telIntern = () => FIN.pas === "spaar" || FIN.pas === "kleedgeld";
   function betaalRekening(alle) {
     const i = dash.data("instellingen");
     const namen = (i.status === "ok" && i.data[0] && parseJ(i.data[0].rekening_namen)) || {};
@@ -1935,6 +1956,7 @@
     FIN.pasLimit = 40;
     pasStapel.classList.toggle("pas-open", !!FIN.pas); pasWrap.classList.toggle("pas-open", !!FIN.pas);
     document.getElementById("pas-titel").textContent = FIN.pas ? PASSEN[FIN.pas].naam : "Mijn passen";
+    vulPasRek();
     pasLayout();
     document.querySelectorAll("#uitgaven").forEach((s) => s.classList.remove("uitg-zoek-aan"));
     if (FIN.pas) {
@@ -2026,13 +2048,15 @@
   dash.onData(() => {
     for (const id of Object.keys(PASSEN)) {
       const tag = document.querySelector(`[data-pas-tag="${id}"]`); if (!tag) continue;
-      if (id === "spaar") {
-        // Savings card shows the balance and the account's last 4 digits
+      if (id === "spaar" || id === "kleedgeld") {
+        // Balance and the account's last 4 digits (from your data, never in the code)
         const t = dash.data("transacties"), r = dash.data("rekeningen");
-        const rek = t.status === "ok" ? [...spaarRekening(t.data)] : [];
-        document.querySelectorAll('[data-pas-nr="spaar"]').forEach((n) => { n.textContent = rek[0] ? rek[0].slice(-4) : ""; });
-        const saldo = r.status === "ok" ? r.data.filter((x) => rek.includes(x.rekening)).reduce((s, x) => s + x.saldo, 0) : null;
-        tag.textContent = rek.length && saldo != null ? eur(saldo) : "";
+        const X = t.status === "ok" ? pasRekening(id, t.data) : null;
+        document.querySelectorAll(`[data-pas-nr="${id}"]`).forEach((n) => { n.textContent = X ? X.slice(-4) : ""; });
+        if (!X) { tag.textContent = ""; continue; }
+        const rk = r.status === "ok" ? r.data.find((x) => x.rekening === X) : null;
+        const saldo = rk ? rk.saldo : eigenPasTx(id, t.data, "alles").reduce((s, x) => s + x.bedrag, 0);
+        tag.textContent = eur(saldo);
         continue;
       }
       const rows = pasTx(id, "uitgaven");
@@ -2041,6 +2065,29 @@
       tag.textContent = `${eur(-rows.filter((t) => t.datum.startsWith(m)).reduce((s, t) => s + t.bedrag, 0))} in ${mShort(m)}`;
     }
   });
+
+  // Account picker on the savings and kleedgeld cards; picking also names the account
+  function vulPasRek() {
+    const rij = document.getElementById("pas-rek-rij"), sel = document.getElementById("pas-rek");
+    if (!rij || !sel) return;
+    const id = FIN.pas, t = dash.data("transacties");
+    rij.hidden = !(id === "spaar" || id === "kleedgeld") || t.status !== "ok";
+    if (rij.hidden || document.activeElement === sel) return;
+    const namen = rekNamen(), X = pasRekening(id, t.data);
+    sel.replaceChildren(new Option("Kies…", ""), ...eigenRekeningen(t.data).map((a) => new Option(`…${a.slice(-4)} · ${namen[a.slice(-4)] || "Rekening"}`, a)));
+    sel.value = X || "";
+  }
+  dash.onData(vulPasRek);
+  document.querySelectorAll("#pas-rek").forEach((sel) => sel.addEventListener("change", () => {
+    const id = FIN.pas, v = sel.value; if (!(id === "spaar" || id === "kleedgeld") || !v) return;
+    saveSettings((cfg) => {
+      const k = { ...(cfg.pas_rekening || {}) };
+      for (const [p, a] of Object.entries(k)) if (a === v) delete k[p];
+      k[id] = v; cfg.pas_rekening = k;
+      cfg.rekening_namen = { ...(cfg.rekening_namen || {}), [v.slice(-4)]: PASSEN[id].naam };
+    }, `${PASSEN[id].naam}: rekening …${v.slice(-4)}`);
+    sel.blur();
+  }));
 
   dash.draw("pas-som", (el) => {
     el.replaceChildren(); if (!FIN.pas) return;
