@@ -1831,14 +1831,48 @@
 
   // ================= Alle uitgaven (tab) =================
   FIN.uitgLimit = FIN.uitgLimit || 150;
+  // Search: a number finds amounts (45 → € 45,xx; 45,5 → € 45,50), anything else names, descriptions,
+  // categories and account numbers (spaces ignored)
+  function zoekFilter(q) {
+    if (!q) return () => true;
+    const kaal = q.replace(/[€\s+]/g, "").replace(/^-/, "");
+    const getal = /^\d+([.,]\d{0,2})?$/.test(kaal) ? kaal.replace(".", ",") : null;
+    const iban = q.replace(/\s/g, "").toUpperCase();
+    return (t) => {
+      if (getal) {
+        // A number looks at amounts and account numbers only (not at reference numbers in descriptions)
+        const a = Math.abs(t.bedrag).toFixed(2).replace(".", ",");
+        if (getal.includes(",") ? a.startsWith(getal) : a.split(",")[0] === getal) return true;
+        return getal.length >= 3 && !getal.includes(",") && [t.tegenrekening, t.rekening].some((x) => String(x || "").includes(getal));
+      }
+      if ([t.tegenpartij, t.omschrijving, t.categorie].some((x) => String(x || "").toLowerCase().includes(q))) return true;
+      return iban.length >= 3 && [t.tegenrekening, t.rekening].some((x) => String(x || "").toUpperCase().includes(iban));
+    };
+  }
+  // Search button next to "Mijn passen": opens the search bar instead of the cards
+  function zoekModus(aan) {
+    const s = document.getElementById("uitgaven"), k = document.getElementById("uitg-zoek-knop"), i = document.getElementById("uitg-zoek");
+    if (!s || !k || !i) return;
+    if (aan && FIN.pas) kiesPas(FIN.pas);
+    s.classList.toggle("uitg-zoek-aan", aan); s.classList.toggle("uitg-zoeken", aan);
+    k.classList.toggle("aan", aan); k.setAttribute("aria-expanded", String(aan));
+    k.setAttribute("aria-label", aan ? "Zoeken sluiten" : "Zoeken in al je transacties");
+    document.getElementById("pas-titel").textContent = aan ? "Zoeken" : "Mijn passen";
+    if (aan) { FIN.uitgLimit = 150; dash.draw("uitg-lijst"); setTimeout(() => i.focus(), 60); window.scrollTo({ top: 0 }); }
+    else { i.value = ""; i.blur(); dash.draw("uitg-lijst"); }
+  }
+  document.querySelectorAll("#uitg-zoek-knop").forEach((k) => k.addEventListener("click", () => zoekModus(!document.getElementById("uitgaven").classList.contains("uitg-zoeken"))));
   const dagLang = (k) => tf.utcFormat("%A %e %B %Y")(parseD(k)).replace(/\s+/g, " ");
   dash.draw("uitg-lijst", (el) => {
     const d = dash.data("transacties"); el.replaceChildren();
     el.classList.toggle("dash-skeleton", d.status === "loading");
     if (d.status !== "ok") { if (d.status === "error") el.textContent = "Kon je uitgaven niet laden."; return; }
     const q = ((document.querySelector("#uitg-zoek") || {}).value || "").trim().toLowerCase();
-    const alle = d.data.filter((t) => t.soort === "uitgaven" && (!q || [t.tegenpartij, t.omschrijving, t.categorie].some((x) => String(x || "").toLowerCase().includes(q))))
+    const past = zoekFilter(q);
+    // Searching looks through everything (income and own transfers too); without a search: spending only
+    const alle = d.data.filter((t) => (q ? past(t) : t.soort === "uitgaven"))
       .sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
+    document.querySelectorAll("#uitg-zoek-aantal").forEach((p) => { p.textContent = q ? (alle.length === 1 ? "1 resultaat" : `${alle.length} resultaten`) : ""; });
     const lijst = alle.slice(0, FIN.uitgLimit);
     document.querySelectorAll("#uitg-meer").forEach((b) => { b.hidden = alle.length <= FIN.uitgLimit; });
     if (!lijst.length) { const m = document.createElement("p"); m.className = "fd-sub"; m.textContent = q ? "Geen uitgaven gevonden." : "Nog geen uitgaven."; el.append(m); return; }
@@ -1852,7 +1886,7 @@
         const b = document.createElement("span"); b.textContent = signed(perDag.get(dag), eur2);
         h.append(a, b); el.append(h);
       }
-      const r = document.createElement("div"); r.className = "fd-uitg-rij fd-click"; r.tabIndex = 0;
+      const r = document.createElement("div"); r.className = "fd-uitg-rij fd-click" + (t.soort === "intern" ? " zoek-intern" : ""); r.tabIndex = 0;
       const b = document.createElement("span"); b.className = "b" + (t.bedrag > 0 ? " plus" : ""); b.textContent = signed(t.bedrag, eur2);
       const o = document.createElement("div"); o.className = "o";
       const om = document.createElement("span"); om.className = "om"; om.textContent = t.omschrijving || "";
@@ -1977,7 +2011,8 @@
     document.getElementById("pas-titel").textContent = FIN.pas ? PASSEN[FIN.pas].naam : "Mijn passen";
     vulPasRek();
     pasLayout();
-    document.querySelectorAll("#uitgaven").forEach((s) => s.classList.remove("uitg-zoek-aan"));
+    document.querySelectorAll("#uitgaven").forEach((s) => s.classList.remove("uitg-zoek-aan", "uitg-zoeken"));
+    document.querySelectorAll("#uitg-zoek-knop").forEach((k) => { k.classList.remove("aan"); k.setAttribute("aria-expanded", "false"); });
     if (FIN.pas) {
       const g = pasStapel.querySelector(`[data-pas="${FIN.pas}"] .pas-glans`);
       if (g && !prefersStil()) { g.classList.remove("pas-flits"); void g.offsetWidth; g.classList.add("pas-flits"); }

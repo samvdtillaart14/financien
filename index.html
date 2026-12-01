@@ -368,6 +368,15 @@
 /* ================= Passen (wallet) ================= */
 .pas-wrap { display: flex; flex-direction: column; align-items: center; gap: var(--cds-gap-lg); }
 .pas-kop { width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 28px; }
+.pas-kop { justify-content: flex-start; align-items: center; }
+.pas-kop .pas-terug { margin-left: auto; }
+.pas-zoek { all: unset; box-sizing: border-box; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); flex: none; }
+.pas-zoek svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.pas-zoek.aan { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+.pas-zoek:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+#uitgaven.uitg-zoeken .pas-stapel, #uitgaven.uitg-zoeken .pas-detail, #uitgaven.uitg-zoeken .pas-terug, #uitgaven.uitg-zoeken > h2 { display: none !important; }
+.fd-uitg-rij.zoek-intern { opacity: .55; }
+#uitgaven.uitg-zoeken .pas-zoek { margin-left: auto; }
 .pas-kop h2 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
 .pas-terug { font: inherit; font-size: var(--cds-font-size-caption); background: none; border: 0; color: var(--color-fg-muted); cursor: pointer; padding: 4px 0; display: inline-flex; align-items: center; gap: 4px; opacity: 0; pointer-events: none; transition: opacity .3s; }
 .pas-open .pas-terug { opacity: 1; pointer-events: auto; }
@@ -513,6 +522,7 @@
     <div class="pas-kop">
       <h2 id="pas-titel">Mijn passen</h2>
       <button type="button" class="pas-terug" id="pas-terug"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Alle passen</button>
+      <button type="button" class="pas-zoek" id="uitg-zoek-knop" aria-label="Zoeken in al je transacties" aria-expanded="false" aria-controls="uitg-zoek"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
     </div>
     <div class="pas-stapel" id="pas-stapel">
       <button type="button" class="pas pas-debit" data-pas="debit" aria-label="Rabobank Debit, eindigt op 9975. Toon recente uitgaven">
@@ -572,7 +582,8 @@
     </div>
   </section>
     <h2><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Alle uitgaven</h2>
-    <input class="fd-input fd-input-wide" id="uitg-zoek" type="search" placeholder="Zoek op naam, omschrijving of categorie" aria-label="Zoek in uitgaven">
+    <input class="fd-input fd-input-wide" id="uitg-zoek" type="search" placeholder="Naam, bedrag of rekeningnummer" aria-label="Zoek op naam, bedrag of rekeningnummer" autocomplete="off" enterkeyhint="search">
+    <p class="fd-sub" id="uitg-zoek-aantal" aria-live="polite"></p>
     <div class="fd-uitg" data-draw="uitg-lijst" data-source="transacties"></div>
     <p class="fd-sub"><button class="fd-btn fd-btn-small" type="button" id="uitg-meer">Toon meer</button></p>
   </section>
