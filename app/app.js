@@ -158,9 +158,9 @@
   const TAKEN = EIGENAAR + "/sync-taken";
   const raboDoc = () => { const r = STORE.get(RABO_DOC); return r && !r.deleted ? r.data : {}; };
   const kort = (t) => new Date(t).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  async function startTaak(inputs) {
+  async function startTaak(inputs, taak = "rabobank.yml") {
     if (!ls.get("gh_token")) throw new Error("Vul eerst je GitHub-token in.");
-    const r = await fetch(`https://api.github.com/repos/${TAKEN}/actions/workflows/rabobank.yml/dispatches`, {
+    const r = await fetch(`https://api.github.com/repos/${TAKEN}/actions/workflows/${taak}/dispatches`, {
       method: "POST", cache: "no-store",
       headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + ls.get("gh_token"), "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
       body: JSON.stringify({ ref: "main", inputs })
@@ -260,6 +260,25 @@
     if (Date.now() - (st.laatst || 0) < zes || Date.now() - (Number(ls.get("rabo_auto")) || 0) < zes) return;
     raboNu(true);
   }
+  // Pull to refresh: start both GitHub tasks now and take over their results as soon as they are in the Gist.
+  // Trading 212 at most every 2 minutes; Rabobank at most once an hour (the bank allows about 4 fetches a day).
+  async function haalAllesOp() {
+    if (!syncAan() || !navigator.onLine) return;
+    const t0 = Date.now(), wacht = [];
+    if (koppelDoc() && t0 - (Number(ls.get("t212_trek")) || 0) > 120e3) {
+      ls.set("t212_trek", String(t0));
+      try { await startTaak({}, "bijwerken.yml"); wacht.push(async (g) => { const b = await leesGist(g, T212_FILE); return b && b.at > t0; }); } catch (e) {}
+    }
+    const st = raboLaatst;
+    if (st && ["ok", "wacht"].includes(st.status) && !(st.geldig_tot && new Date(st.geldig_tot) < new Date()) && t0 - (Number(ls.get("rabo_auto")) || 0) > 3600e3) {
+      ls.set("rabo_auto", String(t0));
+      try { await startTaak({ actie: "ophalen" }); wacht.push(async (g) => { const s = await leesRaboStatus(g); return s && s.at > t0; }); } catch (e) {}
+    }
+    if (!wacht.length) return;
+    const klaar = new Set();
+    wachtOp(async (g) => { for (let i = 0; i < wacht.length; i++) if (!klaar.has(i) && (await wacht[i](g))) { klaar.add(i); sync(); } return klaar.size === wacht.length; }, 180);
+  }
+
   // Return from the Rabobank: ...?code=...&state=rabo-...
   function terugVanBank() {
     const q = new URLSearchParams(location.search);
@@ -458,6 +477,47 @@
   }));
 
   // ---------- lifecycle ----------
+  // ---------- pull down at the top of the page to refresh ----------
+  (function trekOmTeVernieuwen() {
+    const DREMPEL = 70, MAX = 110;
+    const ind = document.createElement("div");
+    ind.className = "app-ptr"; ind.setAttribute("aria-hidden", "true");
+    ind.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+    document.body.append(ind);
+    let sy = 0, sx = 0, actief = false, richting = null, afstand = 0, bezigMetVernieuwen = false;
+    const zet = (d, klaar) => {
+      ind.style.transform = `translate(-50%, ${Math.min(d, MAX) - 48}px) rotate(${d * 3}deg)`;
+      ind.style.opacity = String(Math.min(d / DREMPEL, 1));
+      ind.classList.toggle("app-ptr-klaar", !!klaar);
+    };
+    const terug = () => { ind.classList.add("app-ptr-terug"); zet(0); setTimeout(() => ind.classList.remove("app-ptr-terug", "app-ptr-draait"), 250); };
+    document.addEventListener("touchstart", (e) => {
+      actief = false;
+      if (bezigMetVernieuwen || e.touches.length !== 1 || window.scrollY > 0) return;
+      if (e.target.closest("input, textarea, select, dialog, .app-drawer, #app-lock") || document.querySelector("dialog[open]") || document.documentElement.classList.contains("app-locked")) return;
+      sy = e.touches[0].clientY; sx = e.touches[0].clientX; actief = true; richting = null; afstand = 0;
+    }, { passive: true });
+    document.addEventListener("touchmove", (e) => {
+      if (!actief) return;
+      const dy = e.touches[0].clientY - sy, dx = e.touches[0].clientX - sx;
+      if (!richting) { if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return; richting = dy > 0 && dy > Math.abs(dx) * 1.3 ? "omlaag" : "anders"; }
+      if (richting !== "omlaag" || window.scrollY > 0) { if (afstand) { afstand = 0; terug(); } return; }
+      afstand = Math.max(0, dy * 0.5);
+      ind.classList.remove("app-ptr-terug");
+      zet(afstand, afstand >= DREMPEL);
+    }, { passive: true });
+    document.addEventListener("touchend", async () => {
+      if (!actief) return; actief = false;
+      if (richting !== "omlaag" || afstand < DREMPEL) { if (afstand) terug(); afstand = 0; return; }
+      afstand = 0; bezigMetVernieuwen = true;
+      ind.classList.add("app-ptr-draait"); zet(DREMPEL, true);
+      try {
+        await Promise.all([sync().then(haalAllesOp), new Promise((ok) => setTimeout(ok, 600))]);
+        if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
+      } finally { bezigMetVernieuwen = false; terug(); }
+    }, { passive: true });
+  })();
+
   terugVanBank();
   const start = () => { vulForm(); toonKoppelStatus(); toonRabo(); sync().then(raboAutomatisch); };
   if (window.STORE && STORE.ready) start(); else document.addEventListener("app-ready", start, { once: true });

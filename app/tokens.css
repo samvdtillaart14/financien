@@ -375,3 +375,23 @@ table.vm-pos td:first-child { padding-left: 10px; }
 .pas-soort [data-pas-soort="inkomsten"] svg { color: var(--color-ok); }
 .pas-soort [aria-pressed="true"] svg { color: inherit; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Pull down to refresh ---------- */
+html { overscroll-behavior-y: none; }
+.app-ptr {
+  position: fixed; z-index: 48; left: 50%; top: calc(60px + env(safe-area-inset-top));
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--cds-surface-popover); border: 1px solid var(--color-border-line); box-shadow: var(--cds-shadow-popover);
+  transform: translate(-50%, -48px); opacity: 0; pointer-events: none;
+}
+.app-ptr svg { width: 22px; height: 22px; fill: none; stroke: var(--color-fg-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-ptr-klaar svg { stroke: var(--color-fg); }
+.app-ptr-terug { transition: transform .22s ease, opacity .22s ease; }
+@media (min-width: 701px) { .app-ptr { top: 12px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .app-ptr-draait svg { animation: app-ptr-draai .8s linear infinite; }
+  @keyframes app-ptr-draai { to { transform: rotate(360deg); } }
+}
+
+/* Vermogen: total on its own row, Rabobank / Trading 212 cards in pairs below */
+#vermogen .fd-cards > .fd-card:first-child { grid-column: 1 / -1; }

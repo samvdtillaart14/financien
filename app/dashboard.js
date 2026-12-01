@@ -1434,6 +1434,13 @@
     return { k, live, fondsen, datum, fouten: k.status === "ok" ? k.data.filter((r) => r.fout) : [] };
   };
   vmText("vm-beleg", () => { const v = belegdNu(); return v == null ? null : eur(v); });
+  vmText("vm-t212-totaal", () => { const b = belegdNu(), s2 = spaarSchatting(); return b == null && !s2 ? null : eur((b || 0) + (s2 ? s2.nu : 0)); });
+  vmText("vm-t212-sub", () => {
+    const l = vmLaatste(), a = l && parseJ(l.account);
+    if (!a || !isFinite(Number(a.rendement)) || !Number(a.waarde)) return "beleggingen + cash";
+    const r = Number(a.rendement), p = Number(a.rendement_pct);
+    return `${r >= 0 ? "▲" : "▼"} ${eur(Math.abs(r))}${isFinite(p) && p ? ` (${String(Math.abs(p).toFixed(1)).replace(".", ",")}%)` : ""} rendement`;
+  });
   vmText("vm-spaar", () => { const s2 = spaarSchatting(); return s2 ? eur2(s2.nu) : null; });
   vmText("vm-rente-sub", () => { const s2 = spaarSchatting(); if (!s2) return "nog geen stand"; if (!s2.dagen) return `± ${eur2(s2.pm)} rente/mnd`; return `incl. ${eur2(s2.rente)} rente sinds ${dKort(s2.datum)}`; });
   dash.onData(() => { const i = document.querySelector("#vm-rente-in"); if (i && document.activeElement !== i) i.value = String(renteNu()); });
