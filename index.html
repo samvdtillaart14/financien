@@ -25,6 +25,9 @@
 .fd-take b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
 .fd-oordeel { margin: 0; }
 .fd-o:has(.fd-o-sluit) { position: relative; padding-right: 40px; }
+/* The message at the top always takes one line; on a narrow screen the "Goed bezig!" opener drops off first */
+.fd-o { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 430px) { .fd-o { font-size: 14px; padding-top: 5px; padding-bottom: 5px; } .fd-o-kop { display: none; } }
 .fd-o-sluit { all: unset; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); cursor: pointer; padding: 6px 8px; font-size: .9em; line-height: 1; opacity: .65; }
 .fd-o-sluit:hover, .fd-o-sluit:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
 .fd-o { display: inline-block; border-radius: var(--cds-radius); padding: 6px 12px; font-weight: var(--cds-font-weight-medium); border: 1px solid currentColor; font-variant-numeric: tabular-nums; }
@@ -481,9 +484,9 @@
     <header class="fd-head" id="kop">
       <h1>Huishoudfinanciën</h1>
       <p class="fd-oordeel" id="oordeel" data-show="data">
-        <span class="fd-o fd-o-goed" data-oordeel="goed" hidden>Goed bezig! In <span data-draw="t-maand">—</span> hield je <b data-draw="o-plus" data-source="kpi" data-field="saldo" data-row="0">—</b> over.</span>
+        <span class="fd-o fd-o-goed" data-oordeel="goed" hidden><span class="fd-o-kop">Goed bezig! </span>In <span data-draw="t-maand">—</span> hield je <b data-draw="o-plus" data-source="kpi" data-field="saldo" data-row="0">—</b> over.</span>
         <span class="fd-o fd-o-quitte" data-oordeel="quitte" hidden>Je speelde in <span data-draw="t-maand">—</span> ongeveer quitte: <b data-draw="o-quitte" data-source="kpi" data-field="saldo" data-row="0">—</b>.</span>
-        <span class="fd-o fd-o-min" data-oordeel="min" hidden>Let op: in <span data-draw="t-maand">—</span> gaf je <b data-draw="o-min" data-source="kpi" data-field="saldo" data-row="0">—</b> meer uit dan er binnenkwam.</span>
+        <span class="fd-o fd-o-min" data-oordeel="min" hidden><span class="fd-o-kop">Let op: </span>in <span data-draw="t-maand">—</span> gaf je <b data-draw="o-min" data-source="kpi" data-field="saldo" data-row="0">—</b> meer uit dan er binnenkwam.</span>
       </p>
     </header>
     <section class="fd-upload" id="afschrift-toevoegen" aria-label="Afschrift toevoegen">
