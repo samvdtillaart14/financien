@@ -24,6 +24,9 @@
 .fd-take { font-size: var(--cds-font-size-heading); margin: 0; line-height: 1.45; }
 .fd-take b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
 .fd-oordeel { margin: 0; }
+.fd-o:has(.fd-o-sluit) { position: relative; padding-right: 40px; }
+.fd-o-sluit { all: unset; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); cursor: pointer; padding: 6px 8px; font-size: .9em; line-height: 1; opacity: .65; }
+.fd-o-sluit:hover, .fd-o-sluit:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
 .fd-o { display: inline-block; border-radius: var(--cds-radius); padding: 6px 12px; font-weight: var(--cds-font-weight-medium); border: 1px solid currentColor; font-variant-numeric: tabular-nums; }
 .fd-o-goed { color: var(--color-ok); }
 .fd-o-quitte { color: var(--color-warn); }

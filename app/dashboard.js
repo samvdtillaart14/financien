@@ -713,7 +713,18 @@
     const row = k.status === "ok" && k.data[0];
     const grens = QUITTE * Math.max(1, (row && row.maanden) || 1);
     const keuze = !row || row.saldo == null ? "" : row.saldo > grens ? "goed" : row.saldo < -grens ? "min" : "quitte";
-    document.querySelectorAll("[data-oordeel]").forEach((el) => { el.hidden = el.dataset.oordeel !== keuze; });
+    // Tapped away: stays away until the message changes (another month or another verdict)
+    const sig = keuze + "|" + ((document.querySelector('[data-draw="t-maand"]') || {}).textContent || "");
+    let weg = ""; try { weg = localStorage.getItem("oordeel_weg") || ""; } catch (e) {}
+    document.querySelectorAll("[data-oordeel]").forEach((el) => {
+      el.hidden = el.dataset.oordeel !== keuze || weg === sig;
+      if (!el.querySelector(".fd-o-sluit")) {
+        const x = document.createElement("button"); x.type = "button"; x.className = "fd-o-sluit"; x.setAttribute("aria-label", "Melding sluiten"); x.textContent = "✕";
+        x.addEventListener("click", () => { try { localStorage.setItem("oordeel_weg", el.dataset.sig || ""); } catch (e) {} el.hidden = true; });
+        el.append(x);
+      }
+      el.dataset.sig = sig;
+    });
   });
   textDraw("t-quote", "kpi", val("spaarquote", pct));
   textDraw("t-vast", "vaste_totaal", val("per_maand", eur));
