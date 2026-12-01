@@ -410,3 +410,8 @@ html { overscroll-behavior-y: none; }
   }
   #dash-root table:has(> tbody[data-draw="verwacht-tabel"]) tr > td:nth-child(5):not(:empty)::before { content: "· "; }
 }
+
+/* Fold-away blocks (e.g. Reis toevoegen): closed by default, a small button when you don't use them */
+.fd-uitklap > summary { list-style: none; display: inline-flex; align-items: center; cursor: pointer; }
+.fd-uitklap > summary::-webkit-details-marker { display: none; }
+.fd-uitklap[open] > summary { margin-bottom: var(--cds-gap-sm); background: var(--color-panel); }

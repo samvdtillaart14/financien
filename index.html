@@ -756,14 +756,16 @@
     </div>
     <div data-draw="reis-detail"></div>
     <p class="fd-sub" data-draw="save-status" aria-live="polite"></p>
+    <details class="fd-uitklap" id="reis-toevoegen">
+    <summary class="fd-btn fd-btn-small">+ Reis toevoegen</summary>
     <form class="fd-form" id="reis-form" aria-label="Reis toevoegen">
-      <label class="fd-sub" for="reis-naam">Reis toevoegen</label>
       <input class="fd-input fd-input-wide" id="reis-naam" type="text" placeholder="Naam, bijv. Lissabon oud en nieuw" aria-label="Naam van de reis">
       <input class="fd-input" id="reis-van" type="date" min="2015-01-01" max="2035-12-31" aria-label="Eerste dag">
       <input class="fd-input" id="reis-tot" type="date" min="2015-01-01" max="2035-12-31" aria-label="Laatste dag">
       <button class="fd-btn" type="submit" id="reis-opslaan">Toevoegen</button>
     </form>
     <div class="fd-sub" data-draw="reis-suggesties"></div>
+    </details>
   </section>
 
   <section class="fd-section fd-verborgen" id="transacties" data-show="data" aria-hidden="true">
