@@ -2144,6 +2144,16 @@
         tag.textContent = eur(saldo);
         continue;
       }
+      // Debit: balance of the current account. Trading 212: the cash balance (what the card spends from).
+      if (id === "debit") {
+        const t = dash.data("transacties"), r = dash.data("rekeningen");
+        if (t.status === "ok" && r.status === "ok") {
+          const rek = betaalRekening(t.data), rk = r.data.filter((x) => rek.has(x.rekening));
+          if (rk.length) { tag.textContent = eur(rk.reduce((s, x) => s + x.saldo, 0)); continue; }
+        }
+      }
+      if (id === "t212") { const c = spaarSchatting(); if (c) { tag.textContent = eur(c.nu); continue; } }
+      // Credit card (no balance in the statement): what went out in its latest month
       const rows = pasTx(id, "uitgaven");
       if (!rows || !rows.length) { tag.textContent = ""; continue; }
       const m = rows[0].datum.slice(0, 7);
