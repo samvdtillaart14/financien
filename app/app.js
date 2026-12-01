@@ -150,6 +150,148 @@
     try { await navigator.clipboard.writeText(v); status("#app-t212-status", "Gekopieerd."); } catch (e) { $("#app-t212-veld").select(); status("#app-t212-status", "Kopiëren lukte niet; de code is geselecteerd."); }
   }));
 
+  // ---------- Rabobank via Enable Banking (GitHub task "Rabobank" in sync-taken) ----------
+  // The task only gets the same public key as Trading 212; the transactions it leaves in the Gist can only be read here.
+  const RABO = { data: "rabobank.enc.json", status: "rabobank-status.json", koppel: "rabobank-koppel.enc.json" };
+  const RABO_DOC = "data/users/me/fin/sleutels/rabobank";
+  const EIGENAAR = /\.github\.io$/.test(location.hostname) ? location.hostname.split(".")[0] : "samvdtillaart14";
+  const TAKEN = EIGENAAR + "/sync-taken";
+  const raboDoc = () => { const r = STORE.get(RABO_DOC); return r && !r.deleted ? r.data : {}; };
+  const kort = (t) => new Date(t).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  async function startTaak(inputs) {
+    if (!ls.get("gh_token")) throw new Error("Vul eerst je GitHub-token in.");
+    const r = await fetch(`https://api.github.com/repos/${TAKEN}/actions/workflows/rabobank.yml/dispatches`, {
+      method: "POST", cache: "no-store",
+      headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + ls.get("gh_token"), "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: "main", inputs })
+    });
+    if (r.status === 401) throw new Error("GitHub-token ongeldig of verlopen.");
+    if (r.status === 403 || r.status === 404) throw new Error("Je GitHub-token mag de taak niet starten. Geef het toegang tot sync-taken met Actions: Read and write.");
+    if (!r.ok) throw new Error("GitHub antwoordde " + r.status + " bij het starten van de taak.");
+  }
+  let raboLaatst = null; // last status file seen
+  function toonRabo(st) {
+    if (st) raboLaatst = st;
+    st = raboLaatst;
+    const el = $("#app-rabo-status"); if (!el) return;
+    if (!st) { status("#app-rabo-status", "Niet gekoppeld."); return; }
+    const dagen = st.geldig_tot ? Math.floor((new Date(st.geldig_tot) - Date.now()) / 864e5) : null;
+    const geldig = dagen == null ? "" : dagen < 0 ? " · koppeling verlopen" : ` · geldig nog ${dagen} d`;
+    if (st.status === "ok") status("#app-rabo-status", `✓ ${kort(st.laatst || st.at)}${geldig}`, dagen != null && dagen < 14);
+    else if (st.status === "koppelen") status("#app-rabo-status", "Wacht op bevestiging in de Rabo-app…");
+    else if (st.status === "wacht") status("#app-rabo-status", `⏳ ${st.melding}${geldig}`);
+    else status("#app-rabo-status", st.melding || "Niet gekoppeld.", st.status !== "los");
+  }
+  async function leesRaboStatus(g) { try { return await leesGist(g, RABO.status); } catch (e) { return null; } }
+  // Takes over the transactions from the task's latest drop (if newer than the last one taken over).
+  async function neemRaboOver(g) {
+    toonRabo(await leesRaboStatus(g));
+    if (!g.files || !g.files[RABO.data]) return null;
+    const doc = koppelDoc(); if (!doc) return null;
+    const box = await leesGist(g, RABO.data);
+    if (!box || !(box.at > (raboDoc().laatst || 0))) return null;
+    const d = await ontsleutelT212(box, doc);
+    if (!d || d.soort !== "rabobank" || !Array.isArray(d.tx)) throw new Error("Onbekend formaat van de Rabobank-gegevens.");
+    const tekst = (v, n) => String(v == null ? "" : v).slice(0, n);
+    const tx = d.tx.filter((t) => t && /^\d{4}-\d{2}-\d{2}$/.test(t.d) && typeof t.b === "number" && isFinite(t.b)).map((t) => {
+      const o = { d: t.d, b: Math.round(t.b * 100) / 100, n: tekst(t.n, 80), o: tekst(t.o, 160), a: tekst(t.a, 40).toUpperCase(), src: "api" };
+      if (t.v) o.v = tekst(t.v, 40);
+      if (t.t) o.t = tekst(t.t, 40).toUpperCase();
+      if (typeof t.s === "number" && isFinite(t.s)) o.s = Math.round(t.s * 100) / 100;
+      if (t.c) o.c = tekst(t.c, 4).toLowerCase();
+      return o;
+    });
+    if (!window.FINIMPORT) throw new Error("Het dashboard is nog niet geladen.");
+    const r = tx.length ? await FINIMPORT.voegToe(tx) : { added: 0 };
+    await STORE.write(RABO_DOC, { laatst: box.at, rekeningen: JSON.stringify((d.rekeningen || []).map((k) => ({ iban: tekst(k.iban, 40), naam: tekst(k.naam, 60), saldo: typeof k.saldo === "number" ? k.saldo : null, datum: tekst(k.saldo_datum, 10) }))) });
+    return r.added;
+  }
+  async function wachtOp(test, sec) {
+    for (let t = 0; t < sec; t += 5) {
+      await new Promise((ok) => setTimeout(ok, 5000));
+      try { const g = await vindGist(); const v = g && (await test(g)); if (v) return v; } catch (e) {}
+    }
+    return null;
+  }
+  async function raboKoppelen() {
+    try {
+      if (!syncAan()) throw new Error("Zet eerst sync aan.");
+      if (!koppelDoc()) throw new Error("Maak eerst de koppelcode bij Trading 212 en zet die in GitHub (T212_KOPPELCODE).");
+      const state = "rabo-" + b64u(crypto.getRandomValues(new Uint8Array(18)));
+      ls.set("rabo_state", state);
+      status("#app-rabo-status", "Koppeling voorbereiden…");
+      await startTaak({ actie: "koppelen", state });
+      const url = await wachtOp(async (g) => {
+        const box = await leesGist(g, RABO.koppel); if (!box) return null;
+        const k = await ontsleutelT212(box, koppelDoc());
+        return k && k.state === state && /^https:\/\//.test(k.url) ? k.url : null;
+      }, 150);
+      if (!url) throw new Error("De taak gaf geen koppellink. Kijk in GitHub bij sync-taken → Actions → Rabobank.");
+      location.href = url;
+    } catch (e) { status("#app-rabo-status", (e && e.message) || String(e), true); }
+  }
+  async function raboAfronden(code) {
+    const t0 = Date.now();
+    try {
+      status("#app-rabo-status", "Koppeling afronden en ophalen… (± 1 min)");
+      await startTaak({ actie: "afronden", code });
+      const st = await wachtOp(async (g) => { const s = await leesRaboStatus(g); return s && s.at > t0 && s.status !== "koppelen" ? s : null; }, 180);
+      if (!st) throw new Error("Nog geen antwoord van de taak. Kijk zo nog eens.");
+      toonRabo(st);
+      ls.set("rabo_state", "");
+      sync();
+    } catch (e) { status("#app-rabo-status", (e && e.message) || String(e), true); }
+  }
+  async function raboNu(stil) {
+    const t0 = Date.now();
+    try {
+      if (!stil) status("#app-rabo-status", "Ophalen… (± 1 min)");
+      ls.set("rabo_auto", String(t0));
+      await startTaak({ actie: "ophalen" });
+      const st = await wachtOp(async (g) => { const s = await leesRaboStatus(g); return s && s.at > t0 ? s : null; }, 180);
+      if (st) { toonRabo(st); sync(); } else if (!stil) status("#app-rabo-status", "Nog geen antwoord van de taak. Kijk zo nog eens.", true);
+    } catch (e) { if (!stil) status("#app-rabo-status", (e && e.message) || String(e), true); }
+  }
+  // On start: fetch again if the last fetch is more than 6 hours old (banks allow about 4 a day without you present)
+  function raboAutomatisch() {
+    const st = raboLaatst;
+    if (!st || !["ok", "wacht"].includes(st.status) || (st.geldig_tot && new Date(st.geldig_tot) < new Date())) return;
+    const zes = 6 * 3600e3;
+    if (Date.now() - (st.laatst || 0) < zes || Date.now() - (Number(ls.get("rabo_auto")) || 0) < zes) return;
+    raboNu(true);
+  }
+  // Return from the Rabobank: ...?code=...&state=rabo-...
+  function terugVanBank() {
+    const q = new URLSearchParams(location.search);
+    const state = q.get("state") || "";
+    if (!state.startsWith("rabo-")) return;
+    history.replaceState(null, "", location.pathname);
+    const code = q.get("code"), fout = q.get("error_description") || q.get("error");
+    const meld = (t, bad) => { const go = () => { status("#app-rabo-status", t, bad); const m = $("#app-menu"); if (m && !m.open) { try { m.showModal(); } catch (e) {} } }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go(); };
+    if (fout || !code) return meld("Koppelen afgebroken" + (fout ? ": " + fout : "."), true);
+    if (!syncAan()) {
+      // Landed in a browser without your settings (iPhone: Safari instead of the app): hand the code over by hand
+      const go = () => { const v = $("#app-rabo-code"); if (v) { v.value = code; $("#app-rabo-code-rij").hidden = false; } };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+      return meld("Kopieer deze code en plak hem in de app op je beginscherm: Menu → Rabobank → Code.");
+    }
+    const eigen = ls.get("rabo_state");
+    if (eigen !== state) return meld("Deze link hoort niet bij een koppeling die je op dit toestel bent gestart.", true);
+    const go = () => raboAfronden(code);
+    if (window.STORE && STORE.ready) go(); else document.addEventListener("app-ready", go, { once: true });
+    meld("Koppeling afronden…");
+  }
+  document.querySelectorAll("#app-rabo-koppel").forEach((b) => b.addEventListener("click", raboKoppelen));
+  document.querySelectorAll("#app-rabo-nu").forEach((b) => b.addEventListener("click", () => raboNu(false)));
+  document.querySelectorAll("#app-rabo-plak").forEach((b) => b.addEventListener("click", () => { const r = $("#app-rabo-code-rij"); r.hidden = !r.hidden; }));
+  document.querySelectorAll("#app-rabo-afronden").forEach((b) => b.addEventListener("click", () => {
+    const v = ($("#app-rabo-code").value || "").trim();
+    if (!v) return status("#app-rabo-status", "Plak eerst de code.", true);
+    if (!syncAan()) return status("#app-rabo-status", "Plak de code in de app op je beginscherm, niet hier.", true);
+    $("#app-rabo-code").value = ""; $("#app-rabo-code-rij").hidden = true;
+    raboAfronden(v);
+  }));
+
   // ---------- change the sync password ----------
   document.querySelectorAll("#app-pw-form").forEach((f) => f.addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -191,13 +333,14 @@
       let remote = {};
       if (g) { const box = await leesGist(g); if (box) remote = (await ontsleutel(box, pass)).docs || {}; }
       const binnen = await STORE.mergeIn(remote);
-      let t212 = null;
+      let t212 = null, rabo = null;
       try { if (g) t212 = await neemT212Over(g); } catch (e) { status("#app-t212-status", "Trading 212-stand niet ingelezen: " + ((e && e.message) || e), true); }
+      try { if (g) rabo = await neemRaboOver(g); } catch (e) { status("#app-rabo-status", "Rabobank niet ingelezen: " + ((e && e.message) || e), true); }
       const lokaal = Object.fromEntries(STORE.all());
       const nieuwer = Object.entries(lokaal).some(([p, r]) => !remote[p] || (r.at || 0) > (remote[p].at || 0));
       if (nieuwer || !g) await schrijfGist(g, lokaal, pass);
       ls.set("sync_at", String(Date.now()));
-      status("#app-sync-status", `Gesynchroniseerd om ${new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}` + (binnen ? ` · ${binnen} onderdelen bijgewerkt van je andere toestel` : "") + (t212 ? ` · Trading 212-stand van ${t212} ingelezen` : ""));
+      status("#app-sync-status", `Gesynchroniseerd om ${new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}` + (binnen ? ` · ${binnen} onderdelen bijgewerkt van je andere toestel` : "") + (t212 ? ` · Trading 212-stand van ${t212} ingelezen` : "") + (rabo ? ` · ${rabo} Rabobank-transacties` : ""));
     } catch (e) {
       status("#app-sync-status", "Sync mislukt: " + ((e && e.message) || e), true);
     } finally {
@@ -315,7 +458,8 @@
   }));
 
   // ---------- lifecycle ----------
-  const start = () => { vulForm(); toonKoppelStatus(); sync(); };
+  terugVanBank();
+  const start = () => { vulForm(); toonKoppelStatus(); toonRabo(); sync().then(raboAutomatisch); };
   if (window.STORE && STORE.ready) start(); else document.addEventListener("app-ready", start, { once: true });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync(); });
   window.addEventListener("online", sync);
