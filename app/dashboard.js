@@ -443,6 +443,7 @@
       const kostenTx = transacties.filter((t) => t.datum >= terug(eindOffset + 11) && /koersopslag|kosten geldautomaat|kosten \(extra\)|^kosten$/i.test(t.tegenpartij + " " + (t.omschrijving || "").slice(0, 20)) && t.bedrag < 0);
       const kosten = r2(-kostenTx.reduce((s, t) => s + t.bedrag, 0) / 12);
       if (kosten > 1) rows.push({ id: "bankkosten", soort: "kosten", titel: "Bank- en koerskosten", uitleg: `€ ${Math.round(kosten * 12)} per jaar. Gebruik in het buitenland een pas zonder koersopslag.`, besparing: kosten, cat: "", zoek: "kosten", nu: kosten, was: null });
+      for (const x of rows) { x.van = van3; x.eind = eind; }
       return rows.sort((a, b) => b.besparing - a.besparing);
     }
   });
@@ -1368,14 +1369,41 @@
     el.append(p1, p2);
   });
 
+  // Tips follow the last 3 full months, so they change by themselves every month. Remember last month's
+  // tips (on this device) to mark what is new, what is still there and what you fixed.
+  function tipGeschiedenis(rows) {
+    if (!rows.length) return null;
+    const eind = rows[0].eind, ids = rows.map((x) => x.id);
+    let h = {}; try { h = JSON.parse(localStorage.getItem("tips_hist") || "{}") || {}; } catch (e) {}
+    if (!h.huidig || h.huidig.eind !== eind) { if (h.huidig && h.huidig.eind < eind) h.vorig = h.huidig; h.huidig = { eind, ids, titels: {} }; }
+    else h.huidig.ids = ids;
+    for (const x of rows) h.huidig.titels[x.id] = x.titel;
+    try { localStorage.setItem("tips_hist", JSON.stringify(h)); } catch (e) {}
+    return h;
+  }
   dash.draw("bespaar-tips", (el) => {
     el.replaceChildren();
     const b = dash.data("bespaar");
     if (b.status !== "ok") return;
+    const h = tipGeschiedenis(b.data), vorig = h && h.vorig ? new Set(h.vorig.ids) : null;
+    if (b.data.length) {
+      const per = document.createElement("p"); per.className = "fd-sub";
+      per.textContent = `${mShort(b.data[0].van)} – ${mShortY(b.data[0].eind)}, vergeleken met het jaar ervoor. Wordt elke maand bijgewerkt.`;
+      el.append(per);
+    }
+    if (vorig) {
+      const weg = [...vorig].filter((id) => !b.data.some((x) => x.id === id));
+      if (weg.length) {
+        const ok = document.createElement("p"); ok.className = "fd-tip-opgelost";
+        ok.textContent = "✓ Opgelost sinds vorige maand: " + weg.map((id) => (h.vorig.titels && h.vorig.titels[id]) || id).join(", ");
+        el.append(ok);
+      }
+    }
     if (!b.data.length) { const p = document.createElement("p"); p.className = "fd-empty"; p.textContent = "Geen opvallende uitgaven gevonden. Goed bezig!"; return el.append(p); }
     for (const r of b.data) {
       const card = document.createElement("div"); card.className = "fd-panel fd-tip-kaart";
       const h = document.createElement("h4"); h.textContent = r.titel;
+      if (vorig) { const lbl = document.createElement("span"); lbl.className = "fd-tip-lbl" + (vorig.has(r.id) ? "" : " nieuw"); lbl.textContent = vorig.has(r.id) ? "nog steeds" : "nieuw"; h.append(" ", lbl); }
       // A rise is bad news (red, "+ € … meer"); the other tips show what you could save (green)
       const bs = document.createElement("span");
       if (r.soort === "categorie") { bs.className = "fd-bespaar fd-gestegen"; bs.textContent = "+ " + eur(r.besparing) + " per maand meer"; }
