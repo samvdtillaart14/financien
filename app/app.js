@@ -158,9 +158,9 @@
   const TAKEN = EIGENAAR + "/sync-taken";
   const raboDoc = () => { const r = STORE.get(RABO_DOC); return r && !r.deleted ? r.data : {}; };
   const kort = (t) => new Date(t).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  async function startTaak(inputs) {
+  async function startTaak(inputs, taak = "rabobank.yml") {
     if (!ls.get("gh_token")) throw new Error("Vul eerst je GitHub-token in.");
-    const r = await fetch(`https://api.github.com/repos/${TAKEN}/actions/workflows/rabobank.yml/dispatches`, {
+    const r = await fetch(`https://api.github.com/repos/${TAKEN}/actions/workflows/${taak}/dispatches`, {
       method: "POST", cache: "no-store",
       headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + ls.get("gh_token"), "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
       body: JSON.stringify({ ref: "main", inputs })
@@ -260,6 +260,25 @@
     if (Date.now() - (st.laatst || 0) < zes || Date.now() - (Number(ls.get("rabo_auto")) || 0) < zes) return;
     raboNu(true);
   }
+  // Pull to refresh: start both GitHub tasks now and take over their results as soon as they are in the Gist.
+  // Trading 212 at most every 2 minutes; Rabobank at most once an hour (the bank allows about 4 fetches a day).
+  async function haalAllesOp() {
+    if (!syncAan() || !navigator.onLine) return;
+    const t0 = Date.now(), wacht = [];
+    if (koppelDoc() && t0 - (Number(ls.get("t212_trek")) || 0) > 120e3) {
+      ls.set("t212_trek", String(t0));
+      try { await startTaak({}, "bijwerken.yml"); wacht.push(async (g) => { const b = await leesGist(g, T212_FILE); return b && b.at > t0; }); } catch (e) {}
+    }
+    const st = raboLaatst;
+    if (st && ["ok", "wacht"].includes(st.status) && !(st.geldig_tot && new Date(st.geldig_tot) < new Date()) && t0 - (Number(ls.get("rabo_auto")) || 0) > 3600e3) {
+      ls.set("rabo_auto", String(t0));
+      try { await startTaak({ actie: "ophalen" }); wacht.push(async (g) => { const s = await leesRaboStatus(g); return s && s.at > t0; }); } catch (e) {}
+    }
+    if (!wacht.length) return;
+    const klaar = new Set();
+    wachtOp(async (g) => { for (let i = 0; i < wacht.length; i++) if (!klaar.has(i) && (await wacht[i](g))) { klaar.add(i); sync(); } return klaar.size === wacht.length; }, 180);
+  }
+
   // Return from the Rabobank: ...?code=...&state=rabo-...
   function terugVanBank() {
     const q = new URLSearchParams(location.search);
@@ -493,7 +512,7 @@
       afstand = 0; bezigMetVernieuwen = true;
       ind.classList.add("app-ptr-draait"); zet(DREMPEL, true);
       try {
-        await Promise.all([sync().then(raboAutomatisch), new Promise((ok) => setTimeout(ok, 600))]);
+        await Promise.all([sync().then(haalAllesOp), new Promise((ok) => setTimeout(ok, 600))]);
         if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
       } finally { bezigMetVernieuwen = false; terug(); }
     }, { passive: true });

@@ -392,3 +392,6 @@ html { overscroll-behavior-y: none; }
   .app-ptr-draait svg { animation: app-ptr-draai .8s linear infinite; }
   @keyframes app-ptr-draai { to { transform: rotate(360deg); } }
 }
+
+/* Vermogen: total on its own row, Rabobank / Trading 212 cards in pairs below */
+#vermogen .fd-cards > .fd-card:first-child { grid-column: 1 / -1; }
