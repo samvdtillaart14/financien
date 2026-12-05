@@ -193,11 +193,13 @@
     const d = await ontsleutelT212(box, doc);
     if (!d || d.soort !== "rabobank" || !Array.isArray(d.tx)) throw new Error("Onbekend formaat van de Rabobank-gegevens.");
     const tekst = (v, n) => String(v == null ? "" : v).slice(0, n);
+    // Older drops gave every booking a balance of 0 when the bank sent none: ignore those
+    const geenSaldo = d.tx.length > 1 && d.tx.every((t) => t.s === 0);
     const tx = d.tx.filter((t) => t && /^\d{4}-\d{2}-\d{2}$/.test(t.d) && typeof t.b === "number" && isFinite(t.b)).map((t) => {
       const o = { d: t.d, b: Math.round(t.b * 100) / 100, n: tekst(t.n, 80), o: tekst(t.o, 160), a: tekst(t.a, 40).toUpperCase(), src: "api" };
       if (t.v) o.v = tekst(t.v, 40);
       if (t.t) o.t = tekst(t.t, 40).toUpperCase();
-      if (typeof t.s === "number" && isFinite(t.s)) o.s = Math.round(t.s * 100) / 100;
+      if (typeof t.s === "number" && isFinite(t.s) && !geenSaldo) o.s = Math.round(t.s * 100) / 100;
       if (t.c) o.c = tekst(t.c, 4).toLowerCase();
       return o;
     });

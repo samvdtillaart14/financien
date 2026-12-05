@@ -9,6 +9,7 @@
     instellingen: { kind: "store", path: "data/users/me/fin" },
     t212: { kind: "store", path: "data/users/me/fin/t212" },
     vermogen: { kind: "store", path: "data/users/me/fin/vermogen" },
+    bank: { kind: "store", path: "data/users/me/fin/sleutels/rabobank" },
     koersen: { kind: "koersen" }
   };
   const KOERS_PATH = "cache/koersen";

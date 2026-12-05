@@ -451,8 +451,8 @@
   dash.calc("rekeningen", {
     title: "Saldi Rabobank-rekeningen",
     description: "Het saldo na de laatste transactie per Rabobank-rekening in je afschriften (kolom Saldo na trn).",
-    inputs: ["afschriften"],
-    fn: (afschriften) => {
+    inputs: ["afschriften", "bank"],
+    fn: (afschriften, bank) => {
       const parse = (v) => { if (typeof v !== "string") return v; try { return JSON.parse(v); } catch (e) { return null; } };
       const last = new Map(), alle = [];
       for (const m of afschriften || []) for (const t of parse(m.tx) || []) {
@@ -463,7 +463,16 @@
       }
       // Transfers from your other accounts after this account's latest statement (e.g. the monthly transfer to savings)
       const erbij = (a, d) => alle.filter((t) => t.t === a && t.a && t.a !== a && !t.a.startsWith("CC") && t.d > d).reduce((s, t) => s - t.b, 0);
-      return [...last].map(([a, x]) => ({ rekening: a, datum: x.d, saldo: Math.round((x.s + erbij(a, x.d)) * 100) / 100 })).sort((a, b) => b.saldo - a.saldo);
+      const uit = new Map([...last].map(([a, x]) => [a, { rekening: a, datum: x.d, saldo: Math.round((x.s + erbij(a, x.d)) * 100) / 100 }]));
+      // The bank's own balance (Rabobank link) is the most current: it wins when it is at least as recent
+      const b0 = (bank || [])[0], stand = b0 ? parse(b0.rekeningen) || [] : [];
+      const bankDag = b0 && b0.laatst ? new Date(b0.laatst).toISOString().slice(0, 10) : "";
+      for (const k of stand) {
+        if (!k || !k.iban || typeof k.saldo !== "number") continue;
+        const d = k.datum || bankDag, cur = uit.get(k.iban);
+        if (!cur || d >= cur.datum) uit.set(k.iban, { rekening: k.iban, datum: d, saldo: Math.round((k.saldo + erbij(k.iban, d)) * 100) / 100 });
+      }
+      return [...uit.values()].sort((a, b) => b.saldo - a.saldo);
     }
   });
 
@@ -2469,7 +2478,12 @@
     let added = 0, dup = 0, vervangen = 0; const geraakt = new Set();
     for (const t of nieuw) {
       const m = t.d.slice(0, 7), tx = maand(m), k = keyOf(t);
-      if (keys.get(m).has(k)) { dup++; continue; }
+      if (keys.get(m).has(k)) {
+        // Same bank booking again: refresh an earlier API copy (fields can improve between fetches)
+        const j = t.src === "api" ? tx.findIndex((x) => x.src === "api" && keyOf(x) === k) : -1;
+        if (j >= 0 && JSON.stringify(tx[j]) !== JSON.stringify(t)) { tx[j] = t; geraakt.add(m); vervangen++; } else dup++;
+        continue;
+      }
       const kand = los.get(m).get(losseSleutel(t)) || [];
       const api = t.src === "api";
       const i = kand.findIndex((j) => api || tx[j].src === "api");
