@@ -509,8 +509,8 @@
   </section>
 
   <nav class="fd-tabs" role="tablist" aria-label="Weergave" data-show="data">
-    <button type="button" class="fd-tab" role="tab" id="tabknop-overzicht" data-tab="overzicht" aria-selected="true" aria-controls="overzicht"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Overzicht</button>
-    <button type="button" class="fd-tab" role="tab" id="tabknop-uitgaven" data-tab="uitgaven" aria-selected="false" aria-controls="uitgaven"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Uitgaven</button>
+    <button type="button" class="fd-tab" role="tab" id="tabknop-overzicht" data-tab="overzicht" aria-selected="false" aria-controls="overzicht"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Overzicht</button>
+    <button type="button" class="fd-tab" role="tab" id="tabknop-uitgaven" data-tab="uitgaven" aria-selected="true" aria-controls="uitgaven"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Uitgaven</button>
     <button type="button" class="fd-tab" role="tab" id="tabknop-verbeteringen" data-tab="verbeteringen" aria-selected="false" aria-controls="verbeteringen"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>Verbeteringen</button>
     <button type="button" class="fd-tab" role="tab" id="tabknop-vermogen" data-tab="vermogen" aria-selected="false" aria-controls="vermogen"><svg class="fd-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Vermogen</button>
   </nav>
@@ -524,7 +524,7 @@
     <div class="fd-tips" data-draw="bespaar-tips" data-source="bespaar"></div>
   </section>
 
-  <section class="fd-section" id="uitgaven" role="tabpanel" aria-labelledby="tabknop-uitgaven" hidden>
+  <section class="fd-section" id="uitgaven" role="tabpanel" aria-labelledby="tabknop-uitgaven">
     <section class="pas-wrap" id="passen" aria-label="Mijn passen">
     <div class="pas-kop">
       <h2 id="pas-titel">Mijn passen</h2>
@@ -648,7 +648,7 @@
     <div class="fd-tablewrap"><table class="fd-table" data-source="t212_stromen" data-row-key="jaar"><thead><tr><th data-field="jaar">Jaar</th><th data-field="naar">Naar Trading 212</th><th data-field="van">Van Trading 212</th><th data-field="netto">Netto opgenomen</th></tr></thead><tbody data-draw="vm-stroom-tabel"></tbody></table></div>
   </section>
 
-  <div id="overzicht" role="tabpanel" aria-labelledby="tabknop-overzicht" class="fd fd-inner">
+  <div id="overzicht" role="tabpanel" aria-labelledby="tabknop-overzicht" class="fd fd-inner" hidden>
 
   <div class="fd-seg" id="periodekeuze" role="group" aria-label="Periode van de kerncijfers" data-show="data">
     <button type="button" class="fd-seg-btn" data-kpi="1" aria-pressed="true">Vorige maand</button>

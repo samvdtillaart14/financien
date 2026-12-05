@@ -1351,7 +1351,8 @@
     dash.setLink(naam);
   }
   document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => toonTab(b.dataset.tab)));
-  if (["#verbeteringen", "#vermogen", "#uitgaven"].includes(location.hash)) toonTab(location.hash.slice(1));
+  // The app opens on Uitgaven (a link to another tab, e.g. #vermogen, still works)
+  toonTab(["#overzicht", "#verbeteringen", "#vermogen", "#uitgaven"].includes(location.hash) ? location.hash.slice(1) : "uitgaven");
   function naarTransacties(cat, zoek) {
     const set = (id, v) => document.querySelectorAll(id).forEach((el) => { el.value = v; });
     set("#tx-soort", "uitgaven"); set("#tx-periode", "3"); set("#tx-cat", cat || ""); set("#tx-zoek", zoek || "");
