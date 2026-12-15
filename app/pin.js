@@ -156,12 +156,31 @@
     if (cb) cb("");
   }
 
-  el.pad.addEventListener("click", (ev) => {
+  // A short buzz per key. iPhone has no vibrate(): tapping a hidden iOS switch gives its haptic tick (iOS 18+)
+  const tril = (() => {
+    if (navigator.vibrate) return () => { try { navigator.vibrate(12); } catch (e) {} };
+    const l = document.createElement("label"), i = document.createElement("input");
+    l.setAttribute("aria-hidden", "true"); l.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0";
+    i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1; l.append(i); dlg.append(l);
+    return () => { try { l.click(); } catch (e) {} };
+  })();
+  // React on touch-down, not on click: iOS drops the click of a fast second tap (it waits for a double tap)
+  el.pad.addEventListener("pointerdown", (ev) => {
     const b = ev.target.closest("button"); if (!b || b.disabled) return;
+    ev.preventDefault(); tril();
+    b.classList.add("app-lock-druk"); setTimeout(() => b.classList.remove("app-lock-druk"), 140);
+    druk(b);
+  });
+  el.pad.addEventListener("click", (ev) => {   // keyboard (Enter/Space on a key) only: a tap was handled above
+    if (ev.detail !== 0) return;
+    const b = ev.target.closest("button"); if (!b || b.disabled) return;
+    druk(b);
+  });
+  function druk(b) {
     if (b.dataset.cijfer) cijfer(b.dataset.cijfer);
     else if (b === el.terug) terug();
     else if (b === el.links) { if (modus === "slot") { el.invoer.hidden = true; el.wis.hidden = false; el.titel.textContent = "Pincode vergeten?"; el.sub.textContent = ""; } else annuleer(); }
-  });
+  }
   el.volgende.addEventListener("click", verstuur);
   dlg.addEventListener("keydown", (ev) => {
     if (!el.wis.hidden) return;
