@@ -457,3 +457,39 @@ html { overscroll-behavior-y: none; }
 .app-rek-nieuw input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 16px; color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 8px 10px; }
 .app-rek-rij { grid-template-columns: minmax(0, 9em) minmax(0, 1fr); }
 .app-rek-rij label small { display: block; font-size: 11px; color: var(--color-fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Menu: list of pages, each its own screen */
+.app-nav { display: flex; flex-direction: column; margin: 4px -16px 0; }
+.app-nav[hidden], .app-pagina[hidden] { display: none; }
+.app-nav-rij { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 16px; font: inherit; font-size: 16px; color: var(--color-fg); background: none; border: 0; border-bottom: 1px solid var(--color-border-line); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.app-nav-rij:active { background: var(--color-panel); }
+.app-nav-rij span { flex: 1; }
+.app-nav-rij svg, .app-nav-terug svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.app-nav-rij svg:last-child { width: 18px; height: 18px; color: var(--color-fg-muted); }
+.app-nav-rij svg:first-child { color: var(--c0, var(--color-fg)); }
+.app-nav-meer { color: var(--color-fg-muted); }
+.app-nav-meer[aria-expanded="true"] svg:last-child { transform: rotate(90deg); }
+.app-nav-meer ~ .app-nav-rij { padding-left: 28px; }
+.app-pagina { padding-top: 12px; display: grid; gap: var(--cds-gap-sm); }
+.app-drawer-kop b { display: flex; align-items: center; gap: 6px; }
+.app-nav-terug { width: 36px; height: 36px; margin-left: -8px; display: grid; place-items: center; border: 0; background: none; color: var(--color-fg); cursor: pointer; border-radius: 50%; }
+.app-nav-terug:active { background: var(--color-panel); }
+
+/* Expense rows: the amount stands out, the name steps back */
+#dash-root .fd-uitg-rij .b { font-weight: 700; font-size: 16px; color: var(--color-fg); letter-spacing: -.01em; }
+#dash-root .fd-uitg-rij .b.plus { color: var(--color-ok); }
+#dash-root .fd-uitg-rij .fd-party { font-weight: 400; color: var(--color-fg-muted); }
+
+/* Posities on a phone: one line each — name | value | gain | gain % */
+@media (max-width: 560px) {
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr { grid-template-columns: minmax(0, 1fr) auto auto auto; grid-template-areas: "n w g p"; align-items: center; column-gap: 10px; }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr:not(.fd-groep) { padding-top: 6px; padding-bottom: 6px; }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(4) { display: none; }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(1) { flex-wrap: nowrap; }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(1) .fd-chip { display: none; }
+  #dash-root table:has(> tbody[data-draw="vm-pos-tabel"]) tr > td:nth-child(6) { min-width: 2.8em; }
+}
+/* Allocation: the shares sit inside the bar */
+.fd-verd .fd-verd-split { height: 22px; }
+.fd-verd .fd-verd-split > span { display: flex; align-items: center; justify-content: center; padding: 0 6px; overflow: hidden; white-space: nowrap; color: #fff; font-size: 12px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fd-verd .fd-verd-legend { display: none; }
