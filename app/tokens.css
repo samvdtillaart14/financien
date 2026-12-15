@@ -547,14 +547,15 @@ html { overscroll-behavior-y: none; }
 }
 @media (prefers-reduced-motion: reduce) { #dash-root .fd-tab { transition: none; } #dash-root .fd-tab:active { transform: none; } }
 
-/* ================= Shapes: one rule for every frame and every button =================
-   Frames (cards, panels, notices, sheets, menu, bank cards): --r-kader.
-   Controls (buttons, chips, inputs, selects, tab bar): fully round ends. */
-:root { --r-kader: 18px; --r-knop: 999px; --cds-radius: var(--r-kader); }
-.fd-card, .fd-panel, .fd-o, .fd-drop, .fd-tip, .pas-som div, .app-update, .fd-sheet, .pas, .fd-sticky { border-radius: var(--r-kader); }
-.fd-btn, .fd-seg-btn, .fd-chip, .fd-tip-lbl, .vm-sync, .vm-pie, .pas-tag, .fd-input, select,
-.app-settings input[type="text"], .app-settings input[type="password"], .app-settings select, .app-rek-nieuw input,
-#dash-root .fd-tabs, #dash-root .fd-tab, .app-btns button, .app-lock-tekst, #app-lock-volgende { border-radius: var(--r-knop); }
-.fd-verd .fd-verd-split, .fd-verd-split, .fd-stack, .fd-bar, .fd-bar span { border-radius: var(--r-knop); }
-.app-drawer { border-radius: var(--r-kader) 0 0 var(--r-kader); }
-@media (max-width: 700px) { .fd-sheet { border-radius: var(--r-kader) var(--r-kader) 0 0; } }
+/* ================= Shapes: rounded rectangles everywhere, radius scaled to the element =================
+   Large frames (cards, panels, sheets, menu, bank cards): 18px. Tab bar 20px, its tabs 15px (concentric).
+   Small controls (buttons, chips, notices, inputs, selects): 10px. Thin bars: 6px. */
+:root { --r-kader: 18px; --r-knop: 10px; --r-balk: 6px; --cds-radius: var(--r-kader); }
+html .fd-card, html .fd-panel, html .fd-drop, html .fd-tip, html .pas-som div, html .app-update, html .fd-sheet, html .pas, html .fd-sticky { border-radius: var(--r-kader); }
+html .fd-o, html .fd-btn, html .fd-seg-btn, html .fd-chip, html .fd-tip-lbl, html .vm-sync, html .vm-pie, html .pas-tag, html .fd-input, html select, html .app-settings input[type="text"], html .app-settings input[type="password"], html .app-settings select, html .app-rek-nieuw input, html .app-btns button, html .app-lock-tekst, html #app-lock-volgende { border-radius: var(--r-knop); }
+html .fd-chip, html .fd-tip-lbl, html .vm-pie, html .pas-tag { border-radius: 7px; }
+html #dash-root .fd-tabs { border-radius: 20px; }
+html #dash-root .fd-tab { border-radius: 15px; }
+html .fd-verd .fd-verd-split, html .fd-verd-split, html .fd-stack, html .fd-bar, html .fd-bar span { border-radius: var(--r-balk); }
+html .app-drawer { border-radius: var(--r-kader) 0 0 var(--r-kader); }
+@media (max-width: 700px) { html .fd-sheet { border-radius: var(--r-kader) var(--r-kader) 0 0; } }
