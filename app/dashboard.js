@@ -2512,7 +2512,9 @@
     const ds = nieuw.map((t) => t.d).sort();
     return { added, dup: dup + vervangen, from: ds[0], to: ds[ds.length - 1] };
   }
-  window.FINIMPORT = { voegToe };
+  // For pairing the Claude widget: which account is the current account, and which accounts are your own
+  const widgetRekeningen = () => { const t = dash.data("transacties"); if (t.status !== "ok") return null; return { betaal: [...betaalRekening(t.data)][0] || "", eigen: kandidaatRekeningen(t.data) }; };
+  window.FINIMPORT = { voegToe, widgetRekeningen };
 
   async function importFiles(files) {
     files = [...files].filter((f) => f && f.size);
