@@ -157,7 +157,7 @@
   }
 
   // A short buzz per key. iPhone has no vibrate(): clicking a hidden iOS switch gives its haptic tick (iOS 18+).
-  // iOS only allows it inside a real user activation: touchend or click, not touchstart/pointerdown.
+  // iOS only allows it inside a click that the user made.
   function tril() {
     if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} return; }
     try {
@@ -169,20 +169,21 @@
   }
   const knop = (ev) => { const b = ev.target.closest && ev.target.closest("button"); return b && !b.disabled && el.pad.contains(b) ? b : null; };
   let laatsteTouch = 0;
-  // Touch: handle on touchend (counts as user activation, so the haptic fires) and cancel the synthetic click,
-  // which iOS would delay or drop on a fast second tap
+  // Touch: the digit counts on touchend, so a fast second tap is never lost. The haptic comes from the click
+  // that iOS sends right after (Safari only lets a page tick the switch from a real click).
   el.pad.addEventListener("touchstart", (ev) => { const b = knop(ev); if (b) b.classList.add("app-lock-druk"); }, { passive: true });
   el.pad.addEventListener("touchcancel", () => el.pad.querySelectorAll(".app-lock-druk").forEach((b) => b.classList.remove("app-lock-druk")));
   el.pad.addEventListener("touchend", (ev) => {
     const b = knop(ev); if (!b) return;
-    ev.preventDefault(); laatsteTouch = Date.now();
+    laatsteTouch = Date.now();
     setTimeout(() => b.classList.remove("app-lock-druk"), 100);
-    tril(); druk(b);
-  });
-  el.pad.addEventListener("click", (ev) => {   // mouse and keyboard; a touch was handled above
-    if (Date.now() - laatsteTouch < 800) return;
+    druk(b);
+  }, { passive: true });
+  el.pad.addEventListener("click", (ev) => {
+    tril();
+    if (Date.now() - laatsteTouch < 800) return;   // a touch already entered the digit
     const b = knop(ev); if (!b) return;
-    tril(); druk(b);
+    druk(b);                                       // mouse and keyboard
   });
   function druk(b) {
     if (b.dataset.cijfer) cijfer(b.dataset.cijfer);
