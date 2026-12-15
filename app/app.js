@@ -530,6 +530,38 @@
     }, { passive: true });
   })();
 
+  // ---------- Claude widget: pair it (the link from the widget carries only its PUBLIC key) ----------
+  // widget-koppeling.json in the Gist holds the widget's public keys, the widget's own Gist and hashes of your
+  // accounts. The Rabobank task encrypts the balance and the last 5 expenses for each key; only the widget can read it.
+  const hash16 = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(String(s))))).map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 16);
+  async function widgetKoppelen(pubW, gistW) {
+    const meld = (tekst, bad) => status("#app-update", tekst, bad);
+    try {
+      if (!syncAan()) throw new Error("Zet eerst sync aan in het menu, en koppel de widget daarna opnieuw.");
+      const rek = window.FINIMPORT && FINIMPORT.widgetRekeningen();
+      if (!rek) throw new Error("Je gegevens zijn nog niet geladen. Tik zo nog eens op Koppel in de widget.");
+      const g = await vindGist(); if (!g) throw new Error("Geen Gist gevonden. Synchroniseer eerst één keer.");
+      const oud = (await leesGist(g, "widget-koppeling.json").catch(() => null)) || {};
+      const pubs = [...(Array.isArray(oud.pubs) ? oud.pubs : []).filter((p) => p !== pubW), pubW].slice(-4);
+      const k = { v: 1, at: Date.now(), gist: gistW, pubs, betaal: rek.betaal ? await hash16(rek.betaal) : "", eigen: await Promise.all(rek.eigen.map(hash16)) };
+      await gh("/gists/" + g.id, { method: "PATCH", body: JSON.stringify({ files: { "widget-koppeling.json": { content: JSON.stringify(k) } } }) });
+      try { await startTaak({ actie: "ophalen" }); ls.set("rabo_auto", String(Date.now())); } catch (e) {}
+      meld("Widget gekoppeld. Over ± 1 minuut staan je saldo en uitgaven in de widget.");
+    } catch (e) { meld("Widget niet gekoppeld: " + ((e && e.message) || e), true); }
+  }
+  function widgetLink() {
+    const m = (location.hash.startsWith("#widget=") ? location.hash : window.__widgetLink || "").match(/^#widget=([A-Za-z0-9_-]{43})&gist=([0-9a-f]{20,40})$/);
+    window.__widgetLink = "";
+    if (!m) return;
+    history.replaceState(null, "", location.pathname);
+    const go = () => widgetKoppelen(m[1], m[2]);
+    // wait until the dashboard has its data
+    const wacht = () => (window.FINIMPORT && FINIMPORT.widgetRekeningen() ? go() : setTimeout(wacht, 500));
+    if (window.STORE && STORE.ready) wacht(); else document.addEventListener("app-ready", wacht, { once: true });
+  }
+  widgetLink();
+  window.addEventListener("hashchange", widgetLink);   // the app was already open
+
   terugVanBank();
   const start = () => { vulForm(); toonKoppelStatus(); toonRabo(); sync().then(raboAutomatisch); };
   if (window.STORE && STORE.ready) start(); else document.addEventListener("app-ready", start, { once: true });
