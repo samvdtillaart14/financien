@@ -288,13 +288,13 @@
     if (!state.startsWith("rabo-")) return;
     history.replaceState(null, "", location.pathname);
     const code = q.get("code"), fout = q.get("error_description") || q.get("error");
-    const meld = (t, bad) => { const go = () => { status("#app-rabo-status", t, bad); const m = $("#app-menu"); if (m && !m.open) { try { m.showModal(); } catch (e) {} } }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go(); };
+    const meld = (t, bad) => { const go = () => { status("#app-rabo-status", t, bad); window.MENU && MENU.open("rabobank"); }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go(); };
     if (fout || !code) return meld("Koppelen afgebroken" + (fout ? ": " + fout : "."), true);
     if (!syncAan()) {
       // Landed in a browser without your settings (iPhone: Safari instead of the app): hand the code over by hand
       const go = () => { const v = $("#app-rabo-code"); if (v) { v.value = code; $("#app-rabo-code-rij").hidden = false; } };
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
-      return meld("Kopieer deze code en plak hem in de app op je beginscherm: Menu → Rabobank → Code.");
+      return meld("Kopieer deze code en plak hem in de app op je beginscherm: Menu → Meer instellingen → Rabobank → Code.");
     }
     const eigen = ls.get("rabo_state");
     if (eigen !== state) return meld("Deze link hoort niet bij een koppeling die je op dit toestel bent gestart.", true);
@@ -378,7 +378,7 @@
   // ---------- settings form ----------
   function vulForm() {
     const f = $("#app-form"); if (!f) return;
-    f.querySelector("#app-av").value = ls.get("av_key");
+    $("#app-av").value = ls.get("av_key");
     f.querySelector("#app-gh").value = ls.get("gh_token");
     f.querySelector("#app-pass").value = ls.get("sync_pass");
     zetSyncStatus();
@@ -386,16 +386,15 @@
   document.querySelectorAll("#app-form").forEach((f) => f.addEventListener("submit", (ev) => {
     ev.preventDefault();
     const oudPass = ls.get("sync_pass");
-    ls.set("av_key", f.querySelector("#app-av").value.trim());
     ls.set("gh_token", f.querySelector("#app-gh").value.trim());
     const pass = f.querySelector("#app-pass").value;
     if (pass && pass.length < 10) { status("#app-form-status", "Kies een sync-wachtwoord van minstens 10 tekens.", true); return; }
     ls.set("sync_pass", pass);
     if (pass !== oudPass) ls.set("gist_id", "");
     status("#app-form-status", "Opgeslagen op dit toestel.");
-    if (ls.get("av_key")) KOERS.fetch(true);
     sync();
   }));
+  document.querySelectorAll("#app-av").forEach((i) => i.addEventListener("change", () => { ls.set("av_key", i.value.trim()); if (ls.get("av_key")) KOERS.fetch(true); }));
   document.querySelectorAll("#app-sync-nu").forEach((b) => b.addEventListener("click", sync));
   document.querySelectorAll("#app-koers-nu").forEach((b) => b.addEventListener("click", () => KOERS.fetch(true)));
   // Version shown in the menu comes from sw.js (VERSION = "YYYY-MM-DD HH:MM"), so it always matches the loaded app
@@ -431,7 +430,45 @@
     knop.addEventListener("click", open);
     $("#app-menu-sluit") && $("#app-menu-sluit").addEventListener("click", dicht);
     menu.addEventListener("click", (ev) => { if (ev.target === menu) dicht(); });
-    menu.addEventListener("cancel", (ev) => { ev.preventDefault(); dicht(); });
+    menu.addEventListener("cancel", (ev) => { ev.preventDefault(); if (huidig) toonPagina(null); else dicht(); });
+    // Pages: the menu is a short list; each item opens its own page with a back arrow.
+    // Items that are set up once (sync, banks, widget, back-up) sit under "Meer instellingen", folded away.
+    const ICO = {
+      upload: "M12 16V4M7 9l5-5 5 5M4 20h16", card: "M3 6h18v12H3zM3 10h18", lock: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
+      sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
+      refresh: "M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5", cloud: "M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9z", key: "M14 10a4 4 0 1 0-1.2 2.8L21 21M17 17l2-2",
+      trend: "M3 17l6-6 4 4 8-8M15 7h6v6", bank: "M3 21h18M5 10v8M9 10v8M15 10v8M19 10v8M12 3l9 5H3z", phone: "M7 2h10v20H7zM11 18h2", save: "M5 3h11l3 3v15H5zM8 3v6h8M8 21v-7h8v7",
+      meer: "M5 12h.01M12 12h.01M19 12h.01", terug: "M15 18l-6-6 6-6", pijl: "M9 18l6-6-6-6"
+    };
+    const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[n] || ICO.meer}"/></svg>`;
+    const nav = $("#app-nav"), paginas = [...menu.querySelectorAll(".app-pagina")], kop = menu.querySelector(".app-drawer-kop b");
+    let huidig = null, meerOpen = false;
+    const rij = (pg) => { const b = document.createElement("button"); b.type = "button"; b.className = "app-nav-rij"; b.innerHTML = svg(pg.dataset.icoon) + '<span></span>' + svg("pijl"); b.querySelector("span").textContent = pg.dataset.titel; b.addEventListener("click", () => toonPagina(pg.id.slice(3))); return b; };
+    function bouwNav() {
+      nav.replaceChildren(...paginas.filter((p) => p.dataset.groep === "hoofd").map(rij));
+      const m = document.createElement("button"); m.type = "button"; m.className = "app-nav-rij app-nav-meer"; m.setAttribute("aria-expanded", String(meerOpen));
+      m.innerHTML = svg("meer") + "<span>Meer instellingen</span>" + svg("pijl");
+      m.addEventListener("click", () => { meerOpen = !meerOpen; bouwNav(); });
+      nav.append(m);
+      if (meerOpen) nav.append(...paginas.filter((p) => p.dataset.groep === "meer").map(rij));
+    }
+    function toonPagina(id) {
+      huidig = id;
+      const pg = id && $("#pg-" + id);
+      for (const p of paginas) p.hidden = p !== pg;
+      nav.hidden = !!pg;
+      kop.replaceChildren();
+      if (pg) {
+        const t = document.createElement("button"); t.type = "button"; t.className = "app-nav-terug"; t.setAttribute("aria-label", "Terug"); t.innerHTML = svg("terug");
+        t.addEventListener("click", () => toonPagina(null));
+        kop.append(t, document.createTextNode(pg.dataset.titel));
+        if (pg.dataset.groep === "meer") meerOpen = true;
+      } else { kop.textContent = "Menu"; bouwNav(); }
+      menu.querySelector(".app-drawer-body").scrollTop = 0;
+    }
+    menu.addEventListener("close", () => toonPagina(null));
+    toonPagina(null);
+    window.MENU = { open(id) { const go = () => { if (!menu.open) open(); toonPagina(id || null); }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go(); } };
     // after picking a file, close the menu so the result is visible
     document.querySelectorAll("#csv-input").forEach((i) => i.addEventListener("change", () => setTimeout(dicht, 300)));
   }
@@ -561,8 +598,8 @@
       return naDom(() => {
         $("#app-widget-code").value = m[1] + "." + m[2];
         $("#app-widget-kopie").hidden = false; $("#app-widget-plak").hidden = true; $("#app-widget-ok").hidden = true;
-        status("#app-widget-status", "Kopieer deze code. Open de app op je beginscherm: Menu → Claude-widget → Plakken → Koppelen.");
-        const d = $("#app-menu"); if (d && !d.open) { try { d.showModal(); } catch (e) {} }
+        status("#app-widget-status", "Kopieer deze code. Open de app op je beginscherm: Menu → Meer instellingen → Claude-widget → Plakken → Koppelen.");
+        window.MENU && MENU.open("widget");
         setTimeout(() => $("#app-widget-rij").scrollIntoView({ block: "center" }), 50);
       });
     }
@@ -574,7 +611,7 @@
   document.querySelectorAll("#app-widget-kopie").forEach((b) => b.addEventListener("click", async () => {
     const v = $("#app-widget-code");
     try { await navigator.clipboard.writeText(v.value); } catch (e) { v.select(); document.execCommand("copy"); }
-    status("#app-widget-status", "Gekopieerd. Open nu de app op je beginscherm: Menu → Claude-widget → Plakken → Koppelen.");
+    status("#app-widget-status", "Gekopieerd. Open nu de app op je beginscherm: Menu → Meer instellingen → Claude-widget → Plakken → Koppelen.");
   }));
   document.querySelectorAll("#app-widget-plak").forEach((b) => b.addEventListener("click", async () => {
     try { $("#app-widget-code").value = (await navigator.clipboard.readText()).trim(); }

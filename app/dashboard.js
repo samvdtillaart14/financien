@@ -744,10 +744,10 @@
   dash.draw("save-status", (el) => {
     const s = FIN.save;
     el.replaceChildren();
-    if (!s) return;
+    if (!s || !s.error) return;   // only problems: a saved change speaks for itself
     const span = document.createElement("span");
-    span.className = s.error ? "fd-msg-bad" : "fd-msg-ok";
-    span.textContent = s.error || s.msg;
+    span.className = "fd-msg-bad";
+    span.textContent = s.error;
     el.append(span);
   });
 
@@ -1442,7 +1442,13 @@
   });
 
   // ---- Vermogen ----
-  const rekNaam = (a) => { const i = dash.data("instellingen"); const m = (i.status === "ok" && i.data[0] && parseJ(i.data[0].rekening_namen)) || {}; return (m[a.slice(-4)] || "Rekening") + " …" + a.slice(-4); };
+  // The name follows the card the account belongs to, so it can't drift (Lopende / Kleedgeld / Spaarrekening)
+  const rekNaam = (a) => {
+    const t = dash.data("transacties"), alle = t.status === "ok" ? t.data : [];
+    const rol = alle.length && (betaalRekening(alle).has(a) ? "Lopende rekening" : pasRekening("kleedgeld", alle) === a ? "Kleedgeld" : pasRekening("spaar", alle) === a ? "Spaarrekening" : null);
+    const i = dash.data("instellingen"); const m = (i.status === "ok" && i.data[0] && parseJ(i.data[0].rekening_namen)) || {};
+    return (rol || m[a.slice(-4)] || "Rekening") + " …" + a.slice(-4);
+  };
   const T212_RENTE_STANDAARD = 2.5; // % per year on EUR, Trading 212 Markets Ltd (CySEC), Nov 2026
   const renteNu = () => { const i = dash.data("instellingen"); const v = i.status === "ok" && i.data[0] ? Number(parseJ(i.data[0].t212_rente)) : NaN; return isFinite(v) && v >= 0 ? v : T212_RENTE_STANDAARD; };
   const spaarSchatting = () => {
@@ -1495,7 +1501,7 @@
     if (i.k.status === "error") return "Koersen niet opgehaald: " + (i.k.message || "onbekende fout") + ". De waarden van je laatste stand blijven staan.";
     if (i.k.status !== "ok") return "";
     const mis = i.fondsen.length - i.live.length;
-    return `Koersen ${dKort(i.datum)}: ${i.live.length}/${i.fondsen.length}` + (mis > 0 && i.fouten.length && /limit|rate|requests per day/i.test(i.fouten[0].fout) ? " (daglimiet bereikt)" : "");
+    return mis > 0 ? `${mis} koers${mis > 1 ? "en" : ""} niet opgehaald` + (i.fouten.length && /limit|rate|requests per day/i.test(i.fouten[0].fout) ? " (daglimiet)" : "") : "";   // all fine: say nothing
   });
   document.querySelectorAll("#vm-koers-ververs").forEach((b) => b.addEventListener("click", () => dash.refresh("koersen")));
   vmText("vm-totaal", () => { const t = raboTotaal(), b = belegdNu(), s2 = spaarSchatting(); return t == null ? null : eur(t + (b || 0) + (s2 ? s2.nu : 0)); });
@@ -1555,7 +1561,7 @@
     let markt = "";
     if (l.tijd) { const m = new Date(`${l.datum}T${l.tijd}:00`); const us = beursStatus(BEURZEN[0], m), eu = beursStatus(BEURZEN[1], m); markt = ` (toen: Amerikaanse beurs ${us}, Europese beurs ${eu}; ${us === "open" ? "koersen waren nog niet definitief voor die dag" : "slotkoersen van die dag"})`; }
     const open = (parseJ(l.orders) || []).filter((o) => o.status === "open");
-    const ordTxt = open.length ? " · Open orders: " + open.map((o) => `${o.soort.toLowerCase()} ${o.naam} ${eur(o.bedrag)}`).join(", ") : "";
+    const ordTxt = open.length ? " · Orders: " + open.map((o) => `${o.naam.split(" ")[0]} ${/verkoop/i.test(o.soort) ? "−" : "+"}${eur(o.bedrag)}`).join(", ") : "";
     el.replaceChildren(); const up = x.rendement >= 0;
     const b = document.createElement("b"); b.className = up ? "vm-plus" : "vm-min"; b.textContent = `${up ? "▲" : "▼"} ${signed(x.rendement, eur2)} (${NL.format(".1f")(x.rendement_pct)}%)`;
     el.append(b); if (ordTxt) el.append(ordTxt);
@@ -1585,7 +1591,9 @@
     if (d.status !== "ok" || !d.data.length) return;
     for (const soort of ["Aandeel", "ETF"]) {
       const p = d.data.filter((r) => r.soort === soort).reduce((s, r) => s + r.aandeel_pct, 0);
-      const b = document.createElement("span"); b.style.width = p + "%"; b.style.background = VERD_KLEUR[soort]; b.title = `${soort === "ETF" ? "ETF's" : "Losse aandelen"}: ${pct1(p)}%`; el.append(b);
+      const b = document.createElement("span"); b.style.width = p + "%"; b.style.background = VERD_KLEUR[soort]; b.title = `${soort === "ETF" ? "ETF's" : "Losse aandelen"}: ${pct1(p)}%`; b.textContent = `${soort === "ETF" ? "ETF" : "Aandelen"} ${pct1(p)}%`; el.append(b);
+      // only when it fits: else just the percentage, else nothing
+      requestAnimationFrame(() => { if (b.scrollWidth > b.clientWidth) b.textContent = pct1(p) + "%"; if (b.scrollWidth > b.clientWidth) b.textContent = ""; });
     }
   });
   dash.draw("verd-lijst", (el) => {
@@ -1968,9 +1976,11 @@
   }
   function pasRekening(id, alle) {
     const keuze = pasKeuze();
-    if (keuze[id]) return keuze[id];
+    // a card never shows the current account (an old choice could point there)
+    if (keuze[id] && !(id !== "debit" && betaalRekening(alle).has(keuze[id]))) return keuze[id];
     const namen = rekNamen(), bezet = new Set(Object.values(keuze));
-    return kandidaatRekeningen(alle).find((a) => PASSEN[id].zoek.test(String(namen[a.slice(-4)] || "")) && !bezet.has(a)
+    const lopend = keuze.debit || null;
+    return kandidaatRekeningen(alle).find((a) => PASSEN[id].zoek.test(String(namen[a.slice(-4)] || "")) && !bezet.has(a) && a !== lopend && !(id !== "debit" && !keuze.debit && betaalRekening(alle).has(a))
       && !(id === "spaar" && PASSEN.kleedgeld.zoek.test(String(namen[a.slice(-4)] || "")))) || null;
   }
   // Rows of that account plus the transfers seen on your other accounts that are not on its own statement yet
@@ -2167,52 +2177,36 @@
     }
   });
 
-  // Menu → Rekeningen: one place to say which account belongs to which card (and to name it)
-  const ROLLEN = [["debit", "Debit (betaal)"], ["kleedgeld", "Kleedgeld"], ["spaar", "Spaarrekening"], ["", "Geen pas"]];
-  const ibanNorm = (v) => String(v || "").replace(/\s/g, "").toUpperCase();
+  // Menu → Rekeningen: the three cards, each with the account it shows
+  const ROLLEN = [["debit", "Lopende rekening"], ["kleedgeld", "Kleedgeld"], ["spaar", "Spaarrekening"]];
   dash.draw("rek-rollen", (el) => {
     const t = dash.data("transacties");
     if (t.status !== "ok") { el.textContent = t.status === "error" ? "Kon niet laden." : "Laden…"; return; }
-    if (el.contains(document.activeElement) && document.activeElement.tagName !== "BUTTON") return;
+    if (el.contains(document.activeElement) && document.activeElement.tagName === "SELECT") return;
     el.replaceChildren();
-    const keuze = pasKeuze(), namen = rekNamen(), betaal = betaalRekening(t.data);
-    const rol = (a) => (keuze.debit ? keuze.debit === a : betaal.has(a)) ? "debit" : pasRekening("kleedgeld", t.data) === a ? "kleedgeld" : pasRekening("spaar", t.data) === a ? "spaar" : "";
-    for (const a of kandidaatRekeningen(t.data)) {
+    const eigen = eigenRekeningen(t.data), nu = { debit: [...betaalRekening(t.data)][0] || "", kleedgeld: pasRekening("kleedgeld", t.data) || "", spaar: pasRekening("spaar", t.data) || "" };
+    // only your own Rabobank accounts: with their own statement, or the ones a card already uses
+    const keuzes = [...new Set([...eigen, ...Object.values(nu).filter(Boolean)])].filter((a) => /^NL\d\dRABO/.test(a) || eigen.includes(a)).sort();
+    for (const [id, titel] of ROLLEN) {
       const rij = document.createElement("div"); rij.className = "app-rek-rij";
-      const lbl = document.createElement("label"); lbl.textContent = `…${a.slice(-4)}`; lbl.title = a;
-      // Accounts without their own statement: show who it is (most frequent counterparty name)
-      if (!eigenRekeningen(t.data).includes(a)) {
-        const n = d3.rollups(t.data.filter((x) => x.tegenrekening === a && x.tegenpartij), (v) => v.length, (x) => x.tegenpartij).sort((x, y) => y[1] - x[1])[0];
-        if (n) { const sm = document.createElement("small"); sm.textContent = n[0]; lbl.append(sm); }
-      }
-      const sel = document.createElement("select"); sel.className = "dash-select"; sel.setAttribute("aria-label", `Pas voor rekening eindigend op ${a.slice(-4)}`);
-      for (const [v, n] of ROLLEN) sel.append(new Option(n, v));
-      sel.value = rol(a);
+      const lbl = document.createElement("label"); lbl.textContent = titel;
+      const sel = document.createElement("select"); sel.className = "dash-select"; sel.id = "rek-rol-" + id;
+      lbl.htmlFor = sel.id;
+      sel.append(new Option("—", ""));
+      for (const a of keuzes) sel.append(new Option("…" + a.slice(-4), a));
+      sel.value = nu[id];
       sel.addEventListener("change", () => saveSettings((cfg) => {
         const k = { ...(cfg.pas_rekening || {}) };
-        for (const [p, x] of Object.entries(k)) if (x === a || p === sel.value) delete k[p];
-        if (sel.value) k[sel.value] = a; else k["geen_" + a.slice(-4)] = "";
+        for (const [p, x] of Object.entries(k)) if (p.startsWith("geen_") || p === id || (sel.value && x === sel.value)) delete k[p];
+        if (sel.value) k[id] = sel.value;
         cfg.pas_rekening = k;
-        const naam = { debit: "Betaalrekening", kleedgeld: "Kleedgeld", spaar: "Spaarrekening" }[sel.value];
-        cfg.rekening_namen = { ...(cfg.rekening_namen || {}), [a.slice(-4)]: naam || (namen[a.slice(-4)] && !/^(betaalrekening|kleedgeld|spaarrekening)$/i.test(namen[a.slice(-4)]) ? namen[a.slice(-4)] : "Rekening") };
-      }, `…${a.slice(-4)}: ${sel.options[sel.selectedIndex].text}`).then(() => sel.blur()));
-      lbl.htmlFor = sel.id = "rek-rol-" + a.slice(-8);
+        const n = { ...(cfg.rekening_namen || {}) };
+        for (const [l4, v] of Object.entries(n)) if (v === titel || (id === "debit" && /^betaalrekening$/i.test(v)) || (sel.value && l4 === sel.value.slice(-4))) delete n[l4];
+        if (sel.value) n[sel.value.slice(-4)] = id === "debit" ? "Betaalrekening" : titel;
+        cfg.rekening_namen = n;
+      }, `${titel}: ${sel.value ? "…" + sel.value.slice(-4) : "geen"}`).then(() => sel.blur()));
       rij.append(lbl, sel); el.append(rij);
     }
-    // Add an account that has no transactions yet (e.g. a new savings account)
-    const f = document.createElement("form"); f.className = "app-rek-nieuw";
-    const inp = document.createElement("input"); inp.type = "text"; inp.placeholder = "Rekening toevoegen (NL..)"; inp.setAttribute("aria-label", "Rekeningnummer toevoegen"); inp.autocapitalize = "characters"; inp.spellcheck = false;
-    const btn = document.createElement("button"); btn.type = "submit"; btn.className = "fd-btn fd-btn-small"; btn.textContent = "Toevoegen";
-    f.append(inp, btn);
-    f.addEventListener("submit", (ev) => {
-      ev.preventDefault();
-      const v = ibanNorm(inp.value);
-      if (!/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/.test(v)) { inp.setCustomValidity("Geen geldig rekeningnummer"); inp.reportValidity(); return; }
-      inp.setCustomValidity("");
-      saveSettings((cfg) => { const l = new Set(cfg.extra_rekeningen || []); l.add(v); cfg.extra_rekeningen = [...l]; }, `…${v.slice(-4)} toegevoegd`);
-      inp.value = "";
-    });
-    el.append(f);
   });
 
   dash.draw("pas-som", (el) => {
