@@ -480,14 +480,14 @@
   function zetThema(t) {
     document.documentElement.dataset.theme = t;
     const donker = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", donker ? "#1d1c1a" : "#faf9f5"));
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", t === "blauw" ? "#1B3596" : donker ? "#1d1c1a" : "#faf9f5"));
   }
   document.querySelectorAll("#app-thema").forEach((sel) => {
-    sel.value = ls.get("thema") || "light";
+    sel.value = ls.get("thema") || "blauw";
     sel.addEventListener("change", () => { ls.set("thema", sel.value); zetThema(sel.value); });
   });
-  zetThema(ls.get("thema") || "light");
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => zetThema(ls.get("thema") || "light"));
+  zetThema(ls.get("thema") || "blauw");
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => zetThema(ls.get("thema") || "blauw"));
 
   // ---------- backup ----------
   // The backup is encrypted with the sync password whenever one is set; without one it stays readable (and says so).
