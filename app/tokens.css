@@ -493,3 +493,69 @@ html { overscroll-behavior-y: none; }
 .fd-verd .fd-verd-split { height: 22px; }
 .fd-verd .fd-verd-split > span { display: flex; align-items: center; justify-content: center; padding: 0 6px; overflow: hidden; white-space: nowrap; color: #fff; font-size: 12px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .fd-verd .fd-verd-legend { display: none; }
+
+/* ================= Theme "blauw": navy + gold, same colours as the widget (default) ================= */
+:root[data-theme="blauw"] {
+  color-scheme: dark;
+  --color-fg: #ffffff;
+  --color-fg-muted: rgba(255, 255, 255, .66);
+  --color-bg: #12246E;
+  --color-panel: #1C3184;
+  --color-border-line: rgba(255, 255, 255, .11);
+  --color-ok: #7EE2A8;
+  --color-warn: #FFC94D;
+  --color-bad: #FF7B7B;
+  --goud: #FFC94D;
+  --c0: #FFC94D; --c1: #FF9F5A; --c2: #5CD0C0; --c3: #B9A2FF; --c4: #8FB8FF; --c5: #FF8FB1; --c6: #9AD86A; --c7: #A9B3D6;
+  --cds-chart-muted: #3B4E99;
+  --cds-chart-grid: rgba(255, 255, 255, .08);
+  --cds-chart-axis: rgba(255, 255, 255, .28);
+  --cds-chart-reference: rgba(255, 255, 255, .5);
+  --cds-text-secondary: rgba(255, 255, 255, .66);
+  --cds-surface-popover: #1C3184;
+  --cds-border: rgba(255, 255, 255, .14);
+  --cds-shadow-popover: 0 8px 30px rgba(0, 0, 20, .45);
+}
+:root[data-theme="blauw"] body { background: linear-gradient(180deg, #1B3596 0, #12246E 420px) fixed, #12246E; }
+:root[data-theme="blauw"] #dash-root .fd-uitg-rij .b:not(.plus) { color: var(--goud); }
+:root[data-theme="blauw"] #dash-root .fd-uitg-dag { background: color-mix(in srgb, #12246E 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+:root[data-theme="blauw"] .app-drawer { background: #12246E; }
+/* Spaarrekening card would vanish on navy: make it green */
+:root[data-theme="blauw"] .pas-spaar .pas-in { background: linear-gradient(160deg, #2fc48d 0%, #179a6c 50%, #0d7451 100%); }
+:root[data-theme="blauw"] .pas-spaar .pas-in::after { background: linear-gradient(90deg, #0b6646, #08573b); }
+:root[data-theme="blauw"] .pas-spaar .pas-rabo em { color: #c9f5e2; }
+:root[data-theme="blauw"] .pas .pas-in { box-shadow: 0 6px 20px rgba(0, 0, 30, .35); }
+@media (max-width: 700px) {
+  :root[data-theme="blauw"] body::before { background: color-mix(in srgb, #1B3596 85%, transparent); }
+  :root[data-theme="blauw"] #dash-root .fd-tab[aria-selected="true"] { color: var(--goud); background: rgba(255, 201, 77, .14); }
+}
+
+/* ================= Floating pill tab bar (phone) ================= */
+@media (max-width: 700px) {
+  #dash-root { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  #dash-root .fd-tabs {
+    left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right));
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    padding: 5px; border-radius: 30px;
+    border: 1px solid var(--color-border-line);
+    background: color-mix(in srgb, var(--color-panel) 78%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+    box-shadow: 0 10px 30px rgba(0, 0, 30, .28);
+  }
+  #dash-root .fd-tab { border-radius: 24px; min-height: 50px; transition: background-color .18s ease, color .18s ease; }
+  #dash-root .fd-tab:active { transform: scale(.96); }
+}
+@media (prefers-reduced-motion: reduce) { #dash-root .fd-tab { transition: none; } #dash-root .fd-tab:active { transform: none; } }
+
+/* ================= Shapes: rounded rectangles everywhere, radius scaled to the element =================
+   Large frames (cards, panels, sheets, menu, bank cards): 18px. Tab bar 20px, its tabs 15px (concentric).
+   Small controls (buttons, chips, notices, inputs, selects): 10px. Thin bars: 6px. */
+:root { --r-kader: 18px; --r-knop: 10px; --r-balk: 6px; --cds-radius: var(--r-kader); }
+html .fd-card, html .fd-panel, html .fd-drop, html .fd-tip, html .pas-som div, html .app-update, html .fd-sheet, html .pas, html .fd-sticky { border-radius: var(--r-kader); }
+html .fd-o, html .fd-btn, html .fd-seg-btn, html .fd-chip, html .fd-tip-lbl, html .vm-sync, html .vm-pie, html .pas-tag, html .fd-input, html select, html .app-settings input[type="text"], html .app-settings input[type="password"], html .app-settings select, html .app-rek-nieuw input, html .app-btns button, html .app-lock-tekst, html #app-lock-volgende { border-radius: var(--r-knop); }
+html .fd-chip, html .fd-tip-lbl, html .vm-pie, html .pas-tag { border-radius: 7px; }
+html #dash-root .fd-tabs { border-radius: 20px; }
+html #dash-root .fd-tab { border-radius: 15px; }
+html .fd-verd .fd-verd-split, html .fd-verd-split, html .fd-stack, html .fd-bar, html .fd-bar span { border-radius: var(--r-balk); }
+html .app-drawer { border-radius: var(--r-kader) 0 0 var(--r-kader); }
+@media (max-width: 700px) { html .fd-sheet { border-radius: var(--r-kader) var(--r-kader) 0 0; } }
