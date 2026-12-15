@@ -156,25 +156,33 @@
     if (cb) cb("");
   }
 
-  // A short buzz per key. iPhone has no vibrate(): tapping a hidden iOS switch gives its haptic tick (iOS 18+)
-  const tril = (() => {
-    if (navigator.vibrate) return () => { try { navigator.vibrate(12); } catch (e) {} };
-    const l = document.createElement("label"), i = document.createElement("input");
-    l.setAttribute("aria-hidden", "true"); l.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0";
-    i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1; l.append(i); dlg.append(l);
-    return () => { try { l.click(); } catch (e) {} };
-  })();
-  // React on touch-down, not on click: iOS drops the click of a fast second tap (it waits for a double tap)
-  el.pad.addEventListener("pointerdown", (ev) => {
-    const b = ev.target.closest("button"); if (!b || b.disabled) return;
-    ev.preventDefault(); tril();
-    b.classList.add("app-lock-druk"); setTimeout(() => b.classList.remove("app-lock-druk"), 140);
-    druk(b);
+  // A short buzz per key. iPhone has no vibrate(): clicking a hidden iOS switch gives its haptic tick (iOS 18+).
+  // iOS only allows it inside a real user activation: touchend or click, not touchstart/pointerdown.
+  function tril() {
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} return; }
+    try {
+      const l = document.createElement("label"), i = document.createElement("input");
+      l.setAttribute("aria-hidden", "true"); l.style.display = "none";
+      i.type = "checkbox"; i.setAttribute("switch", ""); l.append(i);
+      document.head.append(l); l.click(); l.remove();
+    } catch (e) {}
+  }
+  const knop = (ev) => { const b = ev.target.closest && ev.target.closest("button"); return b && !b.disabled && el.pad.contains(b) ? b : null; };
+  let laatsteTouch = 0;
+  // Touch: handle on touchend (counts as user activation, so the haptic fires) and cancel the synthetic click,
+  // which iOS would delay or drop on a fast second tap
+  el.pad.addEventListener("touchstart", (ev) => { const b = knop(ev); if (b) b.classList.add("app-lock-druk"); }, { passive: true });
+  el.pad.addEventListener("touchcancel", () => el.pad.querySelectorAll(".app-lock-druk").forEach((b) => b.classList.remove("app-lock-druk")));
+  el.pad.addEventListener("touchend", (ev) => {
+    const b = knop(ev); if (!b) return;
+    ev.preventDefault(); laatsteTouch = Date.now();
+    setTimeout(() => b.classList.remove("app-lock-druk"), 100);
+    tril(); druk(b);
   });
-  el.pad.addEventListener("click", (ev) => {   // keyboard (Enter/Space on a key) only: a tap was handled above
-    if (ev.detail !== 0) return;
-    const b = ev.target.closest("button"); if (!b || b.disabled) return;
-    druk(b);
+  el.pad.addEventListener("click", (ev) => {   // mouse and keyboard; a touch was handled above
+    if (Date.now() - laatsteTouch < 800) return;
+    const b = knop(ev); if (!b) return;
+    tril(); druk(b);
   });
   function druk(b) {
     if (b.dataset.cijfer) cijfer(b.dataset.cijfer);
