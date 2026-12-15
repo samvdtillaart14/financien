@@ -534,12 +534,13 @@
   // widget-koppeling.json in the Gist holds the widget's public keys, the widget's own Gist and hashes of your
   // accounts. The Rabobank task encrypts the balance and the last 5 expenses for each key; only the widget can read it.
   const hash16 = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(String(s))))).map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 16);
+  const WCODE = /([A-Za-z0-9_-]{43})(?:&gist=|\.)([0-9a-f]{20,40})/;   // full link or short code "<key>.<gist>"
   async function widgetKoppelen(pubW, gistW) {
-    const meld = (tekst, bad) => status("#app-update", tekst, bad);
+    const meld = (tekst, bad) => { status("#app-update", tekst, bad); status("#app-widget-status", tekst, bad); };
     try {
       if (!syncAan()) throw new Error("Zet eerst sync aan in het menu, en koppel de widget daarna opnieuw.");
       const rek = window.FINIMPORT && FINIMPORT.widgetRekeningen();
-      if (!rek) throw new Error("Je gegevens zijn nog niet geladen. Tik zo nog eens op Koppel in de widget.");
+      if (!rek) throw new Error("Je gegevens zijn nog niet geladen. Probeer het zo nog eens.");
       const g = await vindGist(); if (!g) throw new Error("Geen Gist gevonden. Synchroniseer eerst één keer.");
       const oud = (await leesGist(g, "widget-koppeling.json").catch(() => null)) || {};
       const pubs = [...(Array.isArray(oud.pubs) ? oud.pubs : []).filter((p) => p !== pubW), pubW].slice(-4);
@@ -549,16 +550,44 @@
       meld("Widget gekoppeld. Over ± 1 minuut staan je saldo en uitgaven in de widget.");
     } catch (e) { meld("Widget niet gekoppeld: " + ((e && e.message) || e), true); }
   }
+  const naDom = (go) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go());
   function widgetLink() {
     const m = (location.hash.startsWith("#widget=") ? location.hash : window.__widgetLink || "").match(/^#widget=([A-Za-z0-9_-]{43})&gist=([0-9a-f]{20,40})$/);
     window.__widgetLink = "";
     if (!m) return;
     history.replaceState(null, "", location.pathname);
+    if (!syncAan()) {
+      // iPhone opens the widget's link in Safari, not in the app on your Home Screen: hand the code over by hand
+      return naDom(() => {
+        $("#app-widget-code").value = m[1] + "." + m[2];
+        $("#app-widget-kopie").hidden = false; $("#app-widget-plak").hidden = true; $("#app-widget-ok").hidden = true;
+        status("#app-widget-status", "Kopieer deze code. Open de app op je beginscherm: Menu → Claude-widget → Plakken → Koppelen.");
+        const d = $("#app-menu"); if (d && !d.open) { try { d.showModal(); } catch (e) {} }
+        setTimeout(() => $("#app-widget-rij").scrollIntoView({ block: "center" }), 50);
+      });
+    }
     const go = () => widgetKoppelen(m[1], m[2]);
     // wait until the dashboard has its data
     const wacht = () => (window.FINIMPORT && FINIMPORT.widgetRekeningen() ? go() : setTimeout(wacht, 500));
     if (window.STORE && STORE.ready) wacht(); else document.addEventListener("app-ready", wacht, { once: true });
   }
+  document.querySelectorAll("#app-widget-kopie").forEach((b) => b.addEventListener("click", async () => {
+    const v = $("#app-widget-code");
+    try { await navigator.clipboard.writeText(v.value); } catch (e) { v.select(); document.execCommand("copy"); }
+    status("#app-widget-status", "Gekopieerd. Open nu de app op je beginscherm: Menu → Claude-widget → Plakken → Koppelen.");
+  }));
+  document.querySelectorAll("#app-widget-plak").forEach((b) => b.addEventListener("click", async () => {
+    try { $("#app-widget-code").value = (await navigator.clipboard.readText()).trim(); }
+    catch (e) { status("#app-widget-status", "Plakken lukt niet: houd het veld ingedrukt en kies Plak.", true); }
+  }));
+  document.querySelectorAll("#app-widget-ok").forEach((b) => b.addEventListener("click", () => {
+    const m = ($("#app-widget-code").value || "").match(WCODE);
+    if (!m) return status("#app-widget-status", "Geen geldige widgetcode. Tik in de widget op Koppel en kopieer de code.", true);
+    if (!syncAan()) return status("#app-widget-status", "Plak de code in de app op je beginscherm, niet hier.", true);
+    $("#app-widget-code").value = "";
+    status("#app-widget-status", "Koppelen…");
+    widgetKoppelen(m[1], m[2]);
+  }));
   widgetLink();
   window.addEventListener("hashchange", widgetLink);   // the app was already open
 
