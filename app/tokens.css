@@ -233,7 +233,8 @@ html.app-locked #dash-root, html.app-cover #dash-root { visibility: hidden; }
   background: var(--color-panel); color: var(--color-fg); font: inherit; font-size: 28px; font-weight: 400;
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.app-lock-pad button:active { background: var(--color-border-line); }
+.app-lock-pad button:active, .app-lock-pad button.app-lock-druk { background: var(--color-border-line); }
+.app-lock-pad button { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 .app-lock-pad button:disabled { opacity: .35; cursor: default; }
 .app-lock-pad .app-lock-tekst { background: none; font-size: 14px; color: var(--color-fg-muted); }
 .app-lock-pad .app-lock-tekst:active { background: var(--color-panel); }

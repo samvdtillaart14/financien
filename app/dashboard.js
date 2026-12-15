@@ -87,55 +87,16 @@
       const all = [];
       for (const m of afschriften || []) for (const t of parse(m.tx) || []) all.push(t);
       const eigen = new Set(all.map((t) => t.a).filter(Boolean));
-      const norm = (s) => (s || "").toLowerCase().replace(/\d+/g, " ").replace(/\b(b\.?v\.?|n\.?v\.?)(?=\s|$)/g, " ").replace(/[^a-zà-ÿ&+ ]+/g, " ").replace(/\s+/g, " ").trim();
-      const R = [
-        ["Contant geld", ["kosten geldautomaat"]],
-        ["Uit eten", ["uber *eats", "uber eats"]],
-        ["Vakantie en reizen", ["koersopslag", "cars on booking"]],
-        ["Onderwijs", ["avans", "duo ", "hogeschool", "universiteit", "studielink", "collegegeld", "fontys", "tu/e", "tu eindhoven"]],
-        ["Kapper en verzorging", ["kapper", "kapsalon", "barber", "hairmoments", "schoonheidssalon", "rituals", "drogist", "parfumerie", "holland barrett", "holland & barrett"]],
-        ["Zorg", ["orthodont", "vision direct", "lenzen", "ggd", "infomedics", "geneesk", "opticien", "pearle", "specsavers", "hans anders", "zilveren kruis", "cz zorg", "cz groep", "vgz", "menzis", "dsw", "zorg en zekerheid", "apotheek", "tandarts", "fysio", "huisarts", "zorgverzeker"]],
-        ["Wonen", ["hypotheek", " huur", "woningcorporatie", "woonstichting", "vve ", "vereniging van eigenaren", "woonbron", "ymere", "vestia", "havensteder", "portaal", "eigen haard"]],
-        ["Energie en water", ["vattenfall", "eneco", "essent", "greenchoice", "budget energie", "energiedirect", "vandebron", "oxxio", "engie", "frank energie", "tibber", "vitens", "evides", "brabant water", "pwn", "dunea", "waternet", "wml", "oasen", "stedin", "liander", "enexis"]],
-        ["Boodschappen", ["sligro", "makro", "bakkerij", "slagerij", "albert heijn", " ah ", "jumbo", "lidl", "aldi", " plus ", "dirk ", "dekamarkt", " coop", " spar ", "picnic", "vomar", "hoogvliet", "poiesz", "nettorama", "ekoplaza", "crisp", "flink"]],
-        ["Telefoon en internet", ["kpn", "ziggo", "odido", "t-mobile", "vodafone", "simyo", "youfone", "tele2", "lebara", "delta fiber", "caiway", "budget mobiel", "hollandsnieuwe"]],
-        ["Verzekeringen", ["verzeker", "centraal beheer", "interpolis", "fbto", "ohra", "nationale-nederlanden", "unive", "univé", "a.s.r", "aegon", "ditzo", "inshared", "allianz", "achmea"]],
-        ["Abonnementen", ["whoop", "netflix", "spotify", "disney", "videoland", "hbo", "max.com", "viaplay", "apple.com", "itunes", "google play", "youtube", "microsoft", "xbox", "playstation", "nintendo", "adobe", "prime video", "amazon prime", "basic-fit", "basic fit", "sportcity", "anytime fitness", "patreon", "openai", "chatgpt", "anthropic", "dropbox", "icloud", "nrc", "volkskrant", "telegraaf", "dpg media", "storytel", "audible", "kindle"]],
-        ["Vervoer", ["ns groep", "ns reizigers", "ov-chipkaart", "ovpay", "translink", "shell", " bp ", "esso", "tango", "tinq", "totalenergies", "total ", "tamoil", "argos", "texaco", "gulf", " avia", "q-park", "parkeer", "parkeren", "yellowbrick", "parkmobile", "easypark", "anwb", "rdw", "swapfiets", " uber ", " bolt", "greenwheels", " gvb", " ret ", " htm", "arriva", "connexxion", "qbuzz", "keolis", "kwik-fit", "garage", "autobedrijf"]],
-        ["Sport", ["tennis", "toernooi", "sportverenig", "voetbal", "hockey", "padel", "playtomic", "lawn tenn", " ltc ", "golf", "rksv", "r k s v", "rkvv", "r k v v", "intersport", "asics", "xxl nutrition", "kantine", "tv de ", "t v de ", "t p v "]],
-        ["Uitgaan", [" pub ", "tapperij", " bar ", "baromzet", "grand cafe", "proeflokaal", "kroeg", "club", "festival", "paaspop", "ticketswap", "ticketing", "ticketpoint", "eventbrite", "boxbal", "pinverh", "wintercafe", "wintercafé", "cafe ", "café "]],
-        ["Uit eten", ["uber *eats", "lunchroom", "pizza", "sodexo", " food", "grill", "eetcafe", "cafetaria", "shoarma", "doner", "döner", "friet", "snack", "bakker", "ramen", "wok", "thuisbezorgd", "uber eats", "deliveroo", "mcdonald", "burger king", "kfc", "domino", "new york pizza", "starbucks", "restaurant", "eetcafé", "brasserie", "snackbar", "febo", "subway", "bistro", "restaria"]],
-        ["Elektronica en hobby", ["coolblue", "alternate", "megekko", "azerty", "mediamarkt", "informatique", "paradigit", "steam", "epic games", "conrad", "kiwi electronics", "tweakers", "bax-shop", "thomann", "centralpoint"]],
-        ["Winkelen", ["paypal", "bol.com", "bol com", "amazon", "zalando", "h&m", "hema", "action", "kruidvat", "etos", "ikea", "primark", "wehkamp", "blokker", "praxis", "gamma", "karwei", "hornbach", "decathlon", "aliexpress", "temu", "shein", "c&a", "zeeman", "xenos"]],
-        ["Vakantie en reizen", ["booking.com", "airbnb", "transavia", "klm", "ryanair", "easyjet", "vueling", "corendon", " tui", "sunweb", "getyourguide", "holafly", "tix nl", "camping", "hostel", "hotel"]],
-        ["Vrije tijd", ["bowling", "karting", "paintball", "pathe", "pathé", "kinepolis", "ticketmaster", "eventim", "museum", "efteling", "vue cinemas", "center parcs", "landal"]],
-        ["Belastingen", ["belastingdienst", "gemeente", "waterschap", "cjib", "gbln", "bghu", "svhw", "belastingsamenwerking"]]
-      ];
-      const SPAREN = ["raisin", "coinbase", "coinmerce", "bitvavo", "spaarrekening", "rabo spaar", "degiro", "flatex", "meesman", "brand new day", "bux", "trading 212", "peaks", "rabo beleggen", "rabo zelf beleggen"];
+      const norm = FINCAT.norm;
       const rows = all.map((t) => {
         const naam = (t.n || "").trim();
         const sleutel = norm(naam) || norm((t.o || "").slice(0, 40)) || "onbekend";
-        const txt = " " + (naam + " " + (t.o || "")).toLowerCase() + " ";
         const ibanHit = ibanRegels.find((r) => t.t && t.t.endsWith(r.eindigt) && (r.richting !== "bij" || t.b > 0) && (r.richting !== "af" || t.b < 0));
         const oms = (t.o || "").toLowerCase();
         const txHit = txRegels.find((r) => (r.partij || []).every((w) => sleutel.includes(w)) && (!r.datums || r.datums.includes(t.d)) && (r.bedrag == null || Math.abs(t.b - r.bedrag) < 0.005) && (!r.alleenNL || !((t.o || "").match(/, ([A-Z]{3}), /) || [0, "NLD"])[1].match(/^(?!NLD$)/)) && (!r.bevat || r.bevat.some((w) => oms.includes(w))) && (r.richting !== "bij" || t.b > 0) && (r.richting !== "af" || t.b < 0));
         let cat = (txHit && txHit.categorie) || (ibanHit && ibanHit.categorie) || regels[sleutel] || null;
         let bron = cat ? "jij" : "automatisch";
-        if (!cat) {
-          if ((t.t && eigen.has(t.t)) || t.c === "tb") cat = "Eigen rekening";
-          else if (SPAREN.some((k) => txt.includes(k))) cat = "Sparen en beleggen";
-          else if (t.c === "ga" || t.c === "gb") cat = "Contant geld";
-          else if (txt.includes("tikkie") || txt.includes("betaalverzoek") || txt.includes("wiebetaaltwat")) cat = "Tikkie en betaalverzoeken";
-          else if (t.b > 0) cat = "Inkomen";
-          else {
-            const hit = R.find(([, ks]) => ks.some((k) => txt.includes(k)));
-            const land = (t.o || "").match(/, ([A-Z]{3}), /) || naam.match(/ (GRC|ESP|CZE|POL|DEU|AUT|BEL|FRA|ITA|PRT|MLT|HRV|BRA|LUX|GBR|USA)$/i);
-            const buitenland = land && land[1].toUpperCase() !== "NLD";
-            if (buitenland && !(hit && hit[0] === "Abonnementen")) cat = "Vakantie en reizen";
-            else if (hit) cat = hit[0];
-            else { cat = "Overig"; bron = "standaard"; }
-          }
-        }
+        if (!cat) { cat = FINCAT.auto(t, eigen); if (!cat) { cat = "Overig"; bron = "standaard"; } }
         const soort = cat.startsWith("Inkomen") ? "inkomsten" : cat === "Eigen rekening" || cat === "Sparen en beleggen" ? "intern" : "uitgaven";
         return {
           key: t.a && t.v ? t.a + "|" + t.v : [t.d, t.b, naam, t.o].join("|"),
@@ -144,6 +105,16 @@
           omschrijving: t.o || "", sleutel: txHit && txHit.naam ? norm(txHit.naam) : sleutel, categorie: cat, bron, soort, rekening: t.a || "", tegenrekening: t.t || ""
         };
       });
+      // Learn from history: an expense nothing recognised takes the category that the same account number,
+      // or else the same counterparty, most often had before
+      const stem = new Map();
+      const tel = (k, c) => { if (!k) return; const m = stem.get(k) || new Map(); m.set(c, (m.get(c) || 0) + 1); stem.set(k, m); };
+      for (const r of rows) if (r.bron !== "standaard" && r.bedrag < 0 && r.soort === "uitgaven") { tel("t:" + r.tegenrekening, r.categorie); tel("s:" + r.sleutel, r.categorie); }
+      const beste = (k) => { const m = stem.get(k); return m ? [...m].sort((x, y) => y[1] - x[1])[0][0] : null; };
+      for (const r of rows) if (r.bron === "standaard" && r.bedrag < 0) {
+        const c = beste("t:" + r.tegenrekening) || (r.sleutel !== "onbekend" && beste("s:" + r.sleutel));
+        if (c) { r.categorie = c; r.bron = "geleerd"; }
+      }
       return rows.sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
     }
   });
