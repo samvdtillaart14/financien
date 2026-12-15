@@ -546,3 +546,15 @@ html { overscroll-behavior-y: none; }
   #dash-root .fd-tab:active { transform: scale(.96); }
 }
 @media (prefers-reduced-motion: reduce) { #dash-root .fd-tab { transition: none; } #dash-root .fd-tab:active { transform: none; } }
+
+/* ================= Shapes: one rule for every frame and every button =================
+   Frames (cards, panels, notices, sheets, menu, bank cards): --r-kader.
+   Controls (buttons, chips, inputs, selects, tab bar): fully round ends. */
+:root { --r-kader: 18px; --r-knop: 999px; --cds-radius: var(--r-kader); }
+.fd-card, .fd-panel, .fd-o, .fd-drop, .fd-tip, .pas-som div, .app-update, .fd-sheet, .pas, .fd-sticky { border-radius: var(--r-kader); }
+.fd-btn, .fd-seg-btn, .fd-chip, .fd-tip-lbl, .vm-sync, .vm-pie, .pas-tag, .fd-input, select,
+.app-settings input[type="text"], .app-settings input[type="password"], .app-settings select, .app-rek-nieuw input,
+#dash-root .fd-tabs, #dash-root .fd-tab, .app-btns button, .app-lock-tekst, #app-lock-volgende { border-radius: var(--r-knop); }
+.fd-verd .fd-verd-split, .fd-verd-split, .fd-stack, .fd-bar, .fd-bar span { border-radius: var(--r-knop); }
+.app-drawer { border-radius: var(--r-kader) 0 0 var(--r-kader); }
+@media (max-width: 700px) { .fd-sheet { border-radius: var(--r-kader) var(--r-kader) 0 0; } }
