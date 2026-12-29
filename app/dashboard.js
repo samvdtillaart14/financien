@@ -1996,7 +1996,8 @@
       .sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
   }
   // On the savings card the transfers are the point: shown normally and counted
-  const telIntern = () => FIN.pas === "spaar" || FIN.pas === "kleedgeld";
+  // own transfers (to kleedgeld, spaar) count in every pass list, its day and month totals, like any other row
+  const telIntern = () => true;
   function betaalRekening(alle) {
     const gekozen = pasKeuze().debit; if (gekozen) return new Set([gekozen]);
     const i = dash.data("instellingen");
